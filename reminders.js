@@ -17,15 +17,15 @@ const REMINDERS = [
     { id: 'aleks-wyciag', discordId: ALEKS, daysBeforeEnd: 1, skipMonths: [4], hour: 12, startFrom: '2026-12', text: aleksText },
     { id: 'aleks-wyciag-kwiecien', discordId: ALEKS, daysBeforeEnd: 5, months: [4], hour: 12, startFrom: '2026-12', text: aleksText },
 
-    // Brajan: co miesiąc (oprócz kwietnia) VAT i papiery do PIT-u
+    // Brajan: co miesiąc (oprócz kwietnia) VAT-UE, VAT-9M i papiery do PIT-u
     {
         id: 'brajan-vat-pit', discordId: BRAJAN, daysBeforeEnd: 1, skipMonths: [4], hour: 12, startFrom: '2026-12',
-        text: ({ monthName, year }) => `📋 **Hej Brajan!** Jutro koniec miesiąca (${monthName} ${year}): ogarnij **VAT-R/VAT-UE** i zbierz wszystkie dowody i pliki, żeby uzupełnić Excela do PIT-u.`
+        text: ({ monthName, year }) => `📋 **Hej Brajan!** Jutro koniec miesiąca (${monthName} ${year}): zbierz wszystkie faktury, dowody i pliki, uzupełnij Excela do PIT-u i do 25. wyślij **VAT-UE** (jeśli była faktura od CPX/AdSense) oraz **VAT-9M** z zapłatą (jeśli były zakupy usług od zagranicznych firm bez VAT).`
     },
     // Brajan: w kwietniu 5 dni przed końcem (25.04) wysyłka PIT-u za poprzedni rok
     {
         id: 'brajan-pit-kwiecien', discordId: BRAJAN, daysBeforeEnd: 5, months: [4], hour: 12, startFrom: '2026-12',
-        text: ({ year }) => `🧾 **Hej Brajan!** Za 5 dni koniec kwietnia: ogarnij **VAT-R/VAT-UE**, uzupełnij wszystkie dane i **WYŚLIJ PIT za ${year - 1}** (termin 30.04)!`
+        text: ({ year }) => `🧾 **Hej Brajan!** Za 5 dni koniec kwietnia: ogarnij dziś **VAT-UE** i **VAT-9M** (termin 25.04), uzupełnij wszystkie dane i **WYŚLIJ PIT za ${year - 1}** (termin 30.04)!`
     },
 ];
 

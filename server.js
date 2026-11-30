@@ -323,10 +323,10 @@ function findUserCI(name) {
 
 const { ownerBonusFor, reverseOwnerBonus } = require('./owner-bonus');
 
-async function creditSurvey(userId, amount, txId, allowOwnerBonus = true) {
+async function creditSurvey(userId, amount, txId, allowOwnerBonus = true, allowReferral = true) {
     let user = await findUserCI(userId);
     const name = user ? user.username : userId;
-    const earning = new Earning({ username: name, amount, source: 'Survey', txId });
+    const earning = new Earning({ username: name, amount, source: 'Survey', txId, ...(allowReferral ? {} : { details: 'noref' }) });
     try { await earning.save(); }
     catch (e) { if (e && e.code === 11000) return 'duplicate'; throw e; }
     const ownerBonus = allowOwnerBonus ? ownerBonusFor(name, amount) : 0; // dopłata dla wybranych graczy (owner-bonus.js), nie za screenouty
@@ -344,7 +344,7 @@ async function creditSurvey(userId, amount, txId, allowOwnerBonus = true) {
         await new Earning({ username: name, amount: ownerBonus, source: 'OwnerBonus', details: '', txId: 'ob:' + txId }).save()
             .catch(e => console.error('[owner-bonus] zapis historii:', e.message));
     }
-    await processReferralBonus(name, amount);
+    if (allowReferral) await processReferralBonus(name, amount); // przy boostach TimeWall bez 15% z polecenia
     return 'ok';
 }
 
@@ -879,7 +879,7 @@ app.get('/api/referral-stats/:username', async (req, res) => {
 // =================== TIMEWALL ===================
 const TIMEWALL_SECRET = process.env.TIMEWALL_SECRET || '';
 const TIMEWALL_MAX_REWARD = 3000;   // maks. nagroda za jedną transakcję (R$)
-const TIMEWALL_RS_PER_USD = 22;     // przelicznik z panelu TimeWall ($1.00 = 22 R$) - musi byc taki sam jak w panelu!
+const TIMEWALL_RS_PER_USD = [15, 22, 38]; // dozwolone przeliczniki z panelu TimeWall ($1.00 = X R$) - ten ustawiony w panelu musi byc na tej liscie!
 
 function timewallHashOk(userid, revenue, given) {
     if (!TIMEWALL_SECRET) return false;
@@ -902,7 +902,7 @@ async function reverseOfferwall(userId, originalTxId, fallbackAmount, reversalTx
     await User.updateOne({ _id: user._id }, { $inc: { points: -amount } });
     await reverseOwnerBonus(Earning, User, user, originalTxId);
 
-    if (user.referredBy) {
+    if (user.referredBy && !(original && original.details === 'noref')) { // 'noref' = za to zadanie nie było 15% z polecenia
         const bonus = parseFloat((amount * 0.15).toFixed(2));
         if (bonus > 0) {
             const referrer = await User.findOneAndUpdate({ username: user.referredBy }, { $inc: { points: -bonus } });
@@ -934,15 +934,21 @@ app.get('/postback/timewall', async (req, res) => {
     const isCredit = type === 'credit' || (type === '' && currency > 0);
     if (!isChargeback && !isCredit) { return res.status(200).send('OK'); }
 
-    const expected = Math.abs(revenue) * TIMEWALL_RS_PER_USD;
     const amount = Math.round(Math.abs(currency) * 100) / 100;
-    if (Math.abs(Math.abs(currency) - expected) > Math.max(0.02, expected * 0.02)) {
+    const rateOk = TIMEWALL_RS_PER_USD.some(rate => {
+        const expected = Math.abs(revenue) * rate;
+        return Math.abs(Math.abs(currency) - expected) <= Math.max(0.02, expected * 0.02);
+    });
+    if (!rateOk) {
+        console.warn('[timewall] przelicznik spoza listy TIMEWALL_RS_PER_USD');
         return res.status(400).send('ERR');
     }
     if (!(amount > 0) || amount > TIMEWALL_MAX_REWARD) return res.status(400).send('ERR');
 
     try {
-        if (isCredit) await creditSurvey(userid, amount, 'tw:' + txid);
+        // boost (przelicznik powyżej 22 R$ za 1 $): bez bonusu od właściciela i bez 15% z polecenia, żeby nie dopłacać
+        const boosted = Math.abs(revenue) > 0 && amount / Math.abs(revenue) > 25;
+        if (isCredit) await creditSurvey(userid, amount, 'tw:' + txid, !boosted, !boosted);
         else await reverseOfferwall(userid, originalTxid ? 'tw:' + originalTxid : '', amount, 'tw-cb:' + txid, 'TimeWall');
         return res.status(200).send('OK');
     } catch (e) { return res.status(500).send('ERR'); }
