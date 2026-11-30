@@ -127,7 +127,15 @@ def load_articles():
 
 def article_page(a, arts):
     en = a['en']
-    others = [o for o in arts if o['slug'] != a['slug']]
+    pool = [o for o in arts if o['slug'] != a['slug']]
+    linked = [o for o in pool if '/blog/' + o['slug'] + '.html' in a['en']['body']]
+    idx = [o['slug'] for o in arts].index(a['slug'])
+    near = [arts[(idx + k) % len(arts)] for k in range(1, len(arts))]
+    others = []
+    for o in linked + near:
+        if o['slug'] != a['slug'] and o not in others:
+            others.append(o)
+    others = others[:5]
     T = {lang: dict(UI[lang]) for lang in LANGS}
     rel_items = '\n'.join(f'                <li><a href="/blog/{o["slug"]}.html" data-lang="rel_{o["slug"]}">{html.escape(o["en"]["title"])}</a></li>' for o in others)
     for lang in LANGS:
@@ -201,7 +209,7 @@ def article_page(a, arts):
 def blog_index(arts):
     T = {lang: dict(UI[lang]) for lang in LANGS}
     cards = []
-    for a in arts:
+    for a in sorted(arts, key=lambda x: -x['order']):
         s = a['slug']
         for lang in LANGS:
             T[lang]['m_' + s] = a[lang]['meta']
