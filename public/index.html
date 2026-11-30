@@ -142,6 +142,17 @@
     .about-box { text-align: left; }
     .about-box p { color: #b0b5c0; line-height: 1.6; margin-bottom: 10px; }
     @media (max-width: 760px) { .hero-facts { grid-template-columns: repeat(2, 1fr); } .proof-grid { grid-template-columns: 1fr; } }
+    .home-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 10px 0 8px 0; }
+    .home-stat { background: #14171d; border: 1px solid #2a2e39; border-radius: 12px; padding: 16px 12px; text-align: center; text-decoration: none; display: flex; flex-direction: column; gap: 4px; transition: 0.2s; }
+    .home-stat:hover { border-color: #00e676; }
+    .home-stat strong { color: #00e676; font-size: 1.5rem; }
+    .home-stat span { color: #8a90a0; font-size: 0.85rem; }
+    .home-stats-link { text-align: center; margin: 0 0 25px 0; } .home-stats-link a, .about-more a { color: #00e676; font-weight: bold; text-decoration: none; }
+    .partners-intro { color: #a3a9b6; margin: -5px 0 12px 0; text-align: left; }
+    .partners-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 25px; }
+    .partner-card { background: #181b22; border: 1px solid #2a2e39; border-radius: 12px; padding: 16px; text-align: left; }
+    .partner-card h3 { color: #fff; font-size: 1.05rem; margin: 0 0 6px 0; } .partner-card p { color: #a3a9b6; font-size: 0.92rem; margin: 0; line-height: 1.5; }
+    @media (max-width: 760px) { .home-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .partners-grid { grid-template-columns: 1fr; } }
     .step-card { display: flex; flex-direction: column; }
     .step-shot { margin-top: auto; padding-top: 14px; display: block; cursor: zoom-in; }
     .step-shot img { display: block; width: 100%; height: 170px; object-fit: contain; background: #0f1115; border: 1px solid #2a2e39; border-radius: 8px; padding: 6px; transition: 0.2s; }
@@ -398,6 +409,14 @@
                   </div>
               </div>
 
+              <div class="home-stats" id="homeStats">
+                  <a class="home-stat" href="/payouts.html"><strong id="hsPaid">…</strong><span data-lang="hsPaid">paid out to players</span></a>
+                  <a class="home-stat" href="/payouts.html"><strong id="hsCount">…</strong><span data-lang="hsCount">completed payouts</span></a>
+                  <a class="home-stat" href="/payouts.html"><strong id="hsPlayers">…</strong><span data-lang="hsPlayers">registered players</span></a>
+                  <a class="home-stat" href="/payouts.html"><strong id="hsBundles">…</strong><span data-lang="hsBundles">delivered game bundles</span></a>
+              </div>
+              <p class="home-stats-link"><a href="/payouts.html" data-lang="hsLink">See all payout proofs →</a></p>
+
               <h2 class="section-title" data-lang="howItWorksTitle">⚡ How Does It Work?</h2>
               <div class="steps-grid">
                   <div class="step-card">
@@ -418,6 +437,14 @@
                                             <p data-lang="step3Desc">Withdraw to Revolut from 1 R$ or put your points into a game bundle. Every payout is reviewed by our team.</p>
                       <a class="step-shot" href="/img/step3-payout.png" target="_blank" rel="noopener"><img src="/img/step3-payout.png" alt="Payout window with locked Revtag" loading="lazy" width="400" height="300"></a>
                   </div>
+              </div>
+
+              <h2 class="section-title" data-lang="partnersTitle">🤝 Our partners</h2>
+              <p class="partners-intro" data-lang="partnersIntro">Surveys and tasks come from independent market research platforms. Each partner has different offers, so it is worth checking all three.</p>
+              <div class="partners-grid">
+                  <div class="partner-card"><h3>CPX Research</h3><p data-lang="partnerCpx">Paid surveys from market research companies. The largest number of offers and the highest rewards.</p></div>
+                  <div class="partner-card"><h3>TheoremReach</h3><p data-lang="partnerTr">Short surveys that often take only a few minutes.</p></div>
+                  <div class="partner-card"><h3>TimeWall</h3><p data-lang="partnerTw">Tasks, surveys and app tests. Earnings are collected there and sent to us in batches.</p></div>
               </div>
 
               <div class="proof-grid">
@@ -445,6 +472,7 @@
                   <h3 class="proof-title" data-lang="homeAboutTitle">Who runs RBX Rewards?</h3>
                   <p data-lang="homeAboutP1">RBX Rewards is an independent project from Poland that has been running since August 2026. It is run by its founder together with a small admin team: the founder takes care of most of the work, and the admins help with smaller tasks.</p>
                   <p data-lang="homeAboutP2">We are not affiliated with Roblox Corporation. R$ points are our own loyalty points, not Robux. You can reach us on Discord or at rbxrewards.kontakt@gmail.com.</p>
+                  <p class="about-more"><a href="/about.html" data-lang="homeAboutMore">More about us →</a> · <a href="/contact.html" data-lang="homeContactMore">Contact →</a></p>
               </div>
 
               <div class="adsense-banner"><ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-6665069359963275" data-ad-slot="1438091742" data-ad-format="auto" data-full-width-responsive="true"></ins><script>(adsbygoogle = window.adsbygoogle || []).push({});</script></div>
@@ -890,6 +918,9 @@
       <footer>
           <div class="legal-links" style="margin-bottom: 15px;">
               <a href="blog.html" target="_blank">Blog & Guides</a> | 
+              <a href="about.html" target="_blank">About us</a> | 
+              <a href="payouts.html" target="_blank">Payout proofs</a> | 
+              <a href="contact.html" target="_blank">Contact</a> | 
               <a href="terms.html" target="_blank">Terms of Service</a> | 
               <a href="privacy.html" target="_blank">Privacy Policy</a>
           </div>
@@ -2302,5 +2333,6 @@ else if (item.source === 'Admin') {
   <script src="/notifications.js"></script>
   <script src="/account-block.js"></script>
   <script src="/staff-links.js"></script>
+  <script src="/home-stats.js"></script>
 </body>
 </html>

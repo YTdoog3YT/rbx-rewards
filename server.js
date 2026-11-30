@@ -1310,6 +1310,9 @@ app.get('/api/user-balance/:username', async (req, res) => {
 // --- PANEL ADMINA: strona /admin i adresy /api/admin/... są w pliku admin-routes.js ---
 // --- POWIADOMIENIA (dzwonek): adresy /api/notifications/... są w pliku notifications.js ---
 require('./notifications').registerNotificationRoutes(app, { User, findUserCI });
+// --- PUBLICZNE STATYSTYKI I DOWODY WYPŁAT (public-stats.js) ---
+require('./public-stats').registerPublicStats(app, { User, Payout, Bundle, getPolandMidnight });
+
 // --- BLOKADA KONTA: ekran blokady /api/block-status/... jest w pliku account-block.js ---
 accountBlock.registerBlockRoutes(app, { User, Ticket, findUserCI, discordGuildId: () => discordBot.GUILD_ID });
 
