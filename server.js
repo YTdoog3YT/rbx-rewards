@@ -90,7 +90,8 @@ const Earning = mongoose.model('Earning', EarningSchema);
 const PayoutSchema = new mongoose.Schema({ 
     username: String, payoutMethod: { type: String, default: 'Revolut' }, payoutAddress: String, paypalEmail: String, 
     pointsWithdrawn: Number, usdAmount: Number, status: { type: String, default: 'Pending Manual' }, createdAt: { type: Date, default: Date.now },
-    resolvedAt: { type: Date, default: null } // kiedy wypłatę zatwierdzono / odrzucono (do raportu dziennego)
+    resolvedAt: { type: Date, default: null }, // kiedy wypłatę zatwierdzono / odrzucono (do raportu dziennego)
+    promoBonusPct: { type: Number, default: 0 }, promoName: { type: String, default: '' } // dopłata z promocji (promo.js)
 });
 const Payout = mongoose.model('Payout', PayoutSchema);
 
@@ -164,6 +165,7 @@ async function addXPAndDailyEarned(user, amount) {
 
 // =================== LOGOWANIE PIN-em I SESJE ===================
 const { hashPin, verifyPin, isValidPin, generatePin } = require('./pin-utils');
+const { payoutBonusFor, bundleDiscountFor, promoInfo, promoFor } = require('./promo'); // promocje czasowe (promo.js)
 const SessionSchema = new mongoose.Schema({ tokenHash: { type: String, unique: true }, username: String, expiresAt: Date });
 SessionSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 }); // MongoDB sam usuwa wygasłe sesje
 const Session = mongoose.model('Session', SessionSchema);
@@ -700,13 +702,16 @@ app.post('/api/withdraw', async (req, res) => {
         );
         if (!updated) return res.status(400).json({ error: 'Nie masz tylu R$!' });
 
-        const usdAmount = parseFloat((pts * 0.025).toFixed(2));
+        const bonus = payoutBonusFor(updated.username); // dopłata z promocji, np. 0.15 = +15%
+        const usdAmount = parseFloat((pts * 0.025 * (1 + bonus)).toFixed(2));
+        const promo = bonus ? promoFor(updated.username) : null;
         const newPayout = await new Payout({
             username: updated.username, payoutMethod: 'Revolut', payoutAddress: payAddress,
-            paypalEmail: payAddress, pointsWithdrawn: pts, usdAmount, status: 'Pending Manual'
+            paypalEmail: payAddress, pointsWithdrawn: pts, usdAmount, status: 'Pending Manual',
+            promoBonusPct: Math.round(bonus * 100), promoName: promo ? promo.name.pl : ''
         }).save();
         discordBot.sendPayoutAlert(newPayout);
-        res.json({ success: true, newBalance: updated.points, usd: usdAmount });
+        res.json({ success: true, newBalance: updated.points, usd: usdAmount, bonusPct: Math.round(bonus * 100) });
     } catch (error) { res.status(500).json({ error: 'Błąd serwera.' }); }
 });
 
@@ -774,7 +779,7 @@ app.post('/api/redeem-code', async (req, res) => {
 
 // --- HISTORIA DLA STRONY ---
 app.get('/api/earning-history/:username', async (req, res) => {
-    try { const safe = escapeRegex(req.params.username); const regex = new RegExp(`^${safe}$`, 'i'); const earnings = await Earning.find({ username: regex }).lean(); const payouts = await Payout.find({ username: regex }).select('pointsWithdrawn usdAmount status createdAt').lean(); const combined = [...earnings.map(e => ({ ...e, recordType: 'earning' })), ...payouts.map(p => ({ ...p, recordType: 'payout' }))]; combined.sort((a, b) => b.createdAt - a.createdAt); res.json(combined.slice(0, 100)); } catch (error) { res.status(500).json({ error: "Error" }); }
+    try { const safe = escapeRegex(req.params.username); const regex = new RegExp(`^${safe}$`, 'i'); const earnings = await Earning.find({ username: regex }).lean(); const payouts = await Payout.find({ username: regex }).select('pointsWithdrawn usdAmount status createdAt promoBonusPct promoName').lean(); const combined = [...earnings.map(e => ({ ...e, recordType: 'earning' })), ...payouts.map(p => ({ ...p, recordType: 'payout' }))]; combined.sort((a, b) => b.createdAt - a.createdAt); res.json(combined.slice(0, 100)); } catch (error) { res.status(500).json({ error: "Error" }); }
 });
 
 // --- HISTORIA DLA MOBILE ---
@@ -783,7 +788,7 @@ app.get('/api/history/:username', async (req, res) => {
         const safe = escapeRegex(req.params.username); 
         const regex = new RegExp(`^${safe}$`, 'i'); 
         const earnings = await Earning.find({ username: regex }).lean(); 
-        const payouts = await Payout.find({ username: regex }).select('pointsWithdrawn usdAmount status createdAt').lean(); 
+        const payouts = await Payout.find({ username: regex }).select('pointsWithdrawn usdAmount status createdAt promoBonusPct promoName').lean(); 
         const combined = [...earnings.map(e => ({ ...e, recordType: 'earning' })), ...payouts.map(p => ({ ...p, recordType: 'payout' }))]; 
         combined.sort((a, b) => b.createdAt - a.createdAt); 
         
@@ -1136,9 +1141,22 @@ function bundleView(b) {
     };
 }
 
+const round2 = v => Math.round(v * 100) / 100;
 app.get('/api/bundles/offers', (req, res) => {
-    res.json({ categories: BUNDLE_CATEGORIES, offers: BUNDLE_OFFERS, custom: BUNDLE_CUSTOM, maxOpen: BUNDLE_MAX_OPEN });
+    // ?u=nick - ceny po zniżce z promocji (promo.js) dla tego gracza
+    const u = String(req.query.u || '').trim();
+    const offers = {};
+    for (const cat of Object.keys(BUNDLE_OFFERS)) {
+        const d = bundleDiscountFor(u, cat);
+        offers[cat] = BUNDLE_OFFERS[cat].map(o => d ? { ...o, price: round2(o.price * (1 - d)), oldPrice: o.price, discountPct: Math.round(d * 100) } : o);
+    }
+    const dc = bundleDiscountFor(u, 'robux');
+    const custom = dc ? { ...BUNDLE_CUSTOM, rsPerUsd: round2(BUNDLE_CUSTOM.rsPerUsd * (1 - dc)), oldRsPerUsd: BUNDLE_CUSTOM.rsPerUsd, discountPct: Math.round(dc * 100) } : BUNDLE_CUSTOM;
+    res.json({ categories: BUNDLE_CATEGORIES, offers, custom, maxOpen: BUNDLE_MAX_OPEN, promo: promoInfo(u) });
 });
+
+// aktywna promocja dla gracza (do okna wypłaty)
+app.get('/api/promo', (req, res) => res.json(promoInfo(String(req.query.u || '').trim())));
 
 app.get('/api/bundles/:username', async (req, res) => {
     try {
@@ -1175,6 +1193,9 @@ app.post('/api/bundles/create', async (req, res) => {
         const gameField = category === 'wt' ? 'gaijinId' : (category === 'ss' ? null : 'robloxName');
         if (gameField && user[gameField] && !sameText(user[gameField], gameId)) return res.status(400).json({ error: `To konto ma na stałe przypisane: ${user[gameField]}. Zmiana tylko przez Support.` });
         if (user.discordName && !sameText(user.discordName, discord)) return res.status(400).json({ error: `To konto ma na stałe przypisany Discord: ${user.discordName}. Zmiana tylko przez Support.` });
+
+        const disc = bundleDiscountFor(user.username, category); // zniżka z promocji (promo.js)
+        if (disc) { offer.price = round2(offer.price * (1 - disc)); offer.title = `${offer.title} (-${Math.round(disc * 100)}%)`; }
 
         const open = await Bundle.countDocuments({ username: user.username, category, status: { $in: ['filling', 'paid'] } });
         if (open >= BUNDLE_MAX_OPEN) return res.status(400).json({ error: `Możesz mieć maksymalnie ${BUNDLE_MAX_OPEN} aktywne pakiety w tej kategorii.` });

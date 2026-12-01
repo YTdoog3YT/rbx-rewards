@@ -649,7 +649,7 @@ module.exports = {
         await zleceniaChannel.send({
             embeds: [{
                 title: "⚠️ NOWE ZLECENIE DO OPŁACENIA",
-                description: `**Gracz:** ${payoutData.username}\n**Revtag Revolut:** \`${payoutData.payoutAddress || payoutData.paypalEmail}\`\n\n💰 **Zlecone Robuxy:** ${payoutData.pointsWithdrawn} R$\n💵 **Do przelewu (USD):** **$${payoutData.usdAmount.toFixed(2)}**\n\n*Po ręcznym wysłaniu kasy przez Revolut (na ten Revtag), kliknij zatwierdź.*`,
+                description: `**Gracz:** ${payoutData.username}\n**Revtag Revolut:** \`${payoutData.payoutAddress || payoutData.paypalEmail}\`\n\n💰 **Zlecone Robuxy:** ${payoutData.pointsWithdrawn} R$\n💵 **Do przelewu (USD):** **$${payoutData.usdAmount.toFixed(2)}**${payoutData.promoBonusPct ? `\n🎄 **W tym ${payoutData.promoName || 'promocja'}: +${payoutData.promoBonusPct}%**` : ''}\n\n*Po ręcznym wysłaniu kasy przez Revolut (na ten Revtag), kliknij zatwierdź.*`,
                 color: 0xFF9900
             }],
             components: [row]

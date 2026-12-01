@@ -1409,6 +1409,7 @@ function logoutUser() {
         injectProtectedContent();
         const activeLang = localStorage.getItem('rbx_lang') || 'en'; applyTranslationsToDOM(activeLang);
         document.getElementById("withdrawModal").style.display = "flex"; 
+        loadPayoutPromo();
         const currentPoints = parseFloat(localStorage.getItem("rbx_points") || 0); const safePoints = Math.floor(currentPoints * 100) / 100;
         document.getElementById("modalCurrentPoints").innerText = safePoints.toFixed(2) + " R$";
         
@@ -1446,8 +1447,19 @@ function logoutUser() {
         const wp = document.getElementById("withdrawPoints"); if (wp) wp.value = ""; const ur = document.getElementById("usdResult"); if (ur) ur.innerText = "$0.00";
     }
     
+    // promocja czasowa (promo.js na serwerze) - dopłata do wypłat
+    let payoutPromo = { active: false };
+    async function loadPayoutPromo() {
+        const u = localStorage.getItem("rbx_username") || '';
+        try { const r = await fetch('/api/promo?u=' + encodeURIComponent(u)); payoutPromo = await r.json(); } catch (e) { payoutPromo = { active: false }; }
+        calculateUSD();
+    }
+    function promoLabel(name) { const lang = localStorage.getItem('rbx_lang') || 'en'; return name ? (name[lang] || name.en || '') : ''; }
     function calculateUSD() {
-        const points = parseFloat(document.getElementById("withdrawPoints").value) || 0; const usdValue = points * 0.025; document.getElementById("usdResult").innerText = "$" + usdValue.toFixed(2);
+        const points = parseFloat(document.getElementById("withdrawPoints").value) || 0;
+        const bonus = payoutPromo && payoutPromo.active ? (Number(payoutPromo.payoutBonus) || 0) : 0;
+        const usdValue = points * 0.025 * (1 + bonus);
+        document.getElementById("usdResult").innerText = "$" + usdValue.toFixed(2) + (bonus ? ` (${promoLabel(payoutPromo.name)} +${Math.round(bonus * 100)}%)` : '');
     }
     
     async function submitWithdraw() {
@@ -1464,7 +1476,7 @@ function logoutUser() {
             const data = await response.json();
             if (data.error) alert("Error: " + data.error);
             else {
-                alert(`Sukces! Zlecono wypłatę: $${data.usd.toFixed(2)}.`);
+                alert(`Sukces! Zlecono wypłatę: $${data.usd.toFixed(2)}${data.bonusPct ? ` (w tym bonus +${data.bonusPct}%)` : ''}.`);
                 const safeNewBal = Math.floor(data.newBalance * 100) / 100; document.getElementById("userPoints").innerText = safeNewBal.toFixed(2);
                 const homeBigPointsEl = document.getElementById("homeBigPoints"); if(homeBigPointsEl) homeBigPointsEl.innerText = safeNewBal.toFixed(2) + " R$";
                 const homeBigUsdEl = document.getElementById("homeBigUsd"); const usdValue = safeNewBal * 0.025; if(homeBigUsdEl) homeBigUsdEl.innerText = "$" + usdValue.toFixed(2);
@@ -1737,9 +1749,11 @@ function openBundlesTab() {
     fetchBundles(true);
 }
 
+let bundleOffersUser = null;
 async function loadBundleOffers() {
-    if (bundleOffersData) return;
-    try { const res = await fetch('/api/bundles/offers'); bundleOffersData = await res.json(); } catch (e) {}
+    const u = localStorage.getItem("rbx_username") || '';
+    if (bundleOffersData && bundleOffersUser === u) return;
+    try { const res = await fetch('/api/bundles/offers?u=' + encodeURIComponent(u)); bundleOffersData = await res.json(); bundleOffersUser = u; } catch (e) {}
 }
 
 async function openBundleCategory(cat) {
@@ -1758,12 +1772,13 @@ function renderBundleOffers() {
         <p style="color: #a0a0b0; font-size: 0.85rem; text-align: left; margin-top: 5px;">${escHtml(bt(cat === 'ss' ? 'bundlesFeeNoteGen' : 'bundlesFeeNote'))}</p>
         <div class="bundle-offers">`;
     offers.forEach(o => {
-        html += `<div class="bundle-offer" onclick="openBundleModal('${cat}', '${o.id}')"><h4>${escHtml(o.title)}</h4><div class="bundle-price">${o.price} R$</div></div>`;
+        const priceHtml = o.oldPrice ? `<s style="color: #8a90a0; font-size: 0.8em; font-weight: normal;">${o.oldPrice} R$</s> ${o.price} R$ <span style="color: #ffb703; font-size: 0.75em;">-${o.discountPct}%</span>` : `${o.price} R$`;
+        html += `<div class="bundle-offer" onclick="openBundleModal('${cat}', '${o.id}')"><h4>${escHtml(o.title)}</h4><div class="bundle-price">${priceHtml}</div></div>`;
     });
     if (cat === 'robux' && bundleOffersData.custom) {
         const c = bundleOffersData.custom;
         html += `<div class="bundle-offer" style="cursor: default;">
-            <h4>${escHtml(bt('bundlesCustomTitle'))}</h4>
+            <h4>${escHtml(bt('bundlesCustomTitle'))}${c.discountPct ? ` <span style="color: #ffb703; font-size: 0.8em;">-${c.discountPct}%</span>` : ''}</h4>
             <input type="number" id="bundleCustomUsd" min="${c.minUsd}" max="${c.maxUsd}" step="1" placeholder="$${c.minUsd} – $${c.maxUsd}" oninput="updateCustomPreview()" style="width: 100%; padding: 8px; border-radius: 6px; border: 1px solid #333; background: #0f1115; color: #fff; margin-bottom: 8px;">
             <div id="bundleCustomPreview" style="color: #a0a0b0; font-size: 0.85rem; min-height: 34px;">${escHtml(bt('bundlesCustomHint'))}</div>
             <button class="btn-action" style="margin-top: 8px; padding: 8px 16px;" onclick="openBundleModal('robux', 'custom')">${escHtml(bt('btnBundleChoose'))}</button>
@@ -2260,7 +2275,7 @@ if (!stats.iEarnedForReferrer || stats.iEarnedForReferrer.length === 0) {
                 item.details = escHtml(item.details || '');
                 let actionText = ""; let amountHtml = "";
                 if (item.recordType === 'payout') {
-                    actionText = translations[tLang].historyPayout || "Reward Claim"; const pts = parseFloat(item.pointsWithdrawn) || 0; amountHtml = `<td style="color: #ff3333; font-weight: bold; padding: 10px 5px;">-${pts.toFixed(2)} R$</td>`;
+                    actionText = translations[tLang].historyPayout || "Reward Claim"; if (item.promoBonusPct) actionText += ` <span style="display: inline-block; background: rgba(0, 230, 118, 0.12); color: #00e676; font-weight: 800; padding: 2px 8px; border-radius: 6px; border: 1px solid #00e676;">${escHtml(item.promoName || '🎄 Bonus')} +${item.promoBonusPct}%</span>`; const pts = parseFloat(item.pointsWithdrawn) || 0; amountHtml = `<td style="color: #ff3333; font-weight: bold; padding: 10px 5px;">-${pts.toFixed(2)} R$</td>`;
                 } else {
                     const amt = parseFloat(item.amount) || 0;
                     if (item.source === 'Promo') { actionText = translations[tLang].historyPromo; if (item.details) actionText += ` (${item.details})`; } 
