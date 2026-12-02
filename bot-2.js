@@ -61,7 +61,7 @@ const REGULAMIN_SERWERA = `
 // ==========================================
 // USTAWIENIA REKLAMY RBX REWARDS
 // ==========================================
-const RBX_REWARDS_LINK = 'https://rbx-rewards.onrender.com/'; 
+const RBX_REWARDS_LINK = 'https://rbx-rewards.pl/'; 
 const RBX_REWARDS_LOGO = 'https://github.com/YTdoog3YT/Discord_bot/blob/main/logo.png?raw=true'; 
 
 const AUTOROLES_LIST = [

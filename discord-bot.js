@@ -603,7 +603,7 @@ module.exports = {
                                 title: "📦 BUNDLE DELIVERED!",
                                 description: `👤 **${bundle.username}** just got the **${label}** bundle!`,
                                 color: 0x00FFAA,
-                                thumbnail: { url: "https://rbx-rewards.onrender.com/logo.png" }
+                                thumbnail: { url: "https://rbx-rewards.pl/logo.png" }
                             }]
                         });
                     }
