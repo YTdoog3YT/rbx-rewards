@@ -6,6 +6,10 @@ const mongoose = require('mongoose');
 
 const CHANNEL_ID = '1574874377068093481';
 const NOT_COST = ['Admin', 'BundleDeposit', 'BundleRefund', 'BundleRejected', 'BundleDone'];
+// konto właściciela: liczymy tylko jego ankiety z CPX i redeemy z TimeWalla (z cofnięciami),
+// a to, co na nich zarobi, nie jest kosztem, tylko zostaje w czystym zysku
+const OWNER = 'xdoog3';
+const OWNER_TX = /^(cpx|cpx-rev|tw|tw-cb):/;
 
 const ReportStateSchema = new mongoose.Schema({ key: { type: String, unique: true }, value: String });
 const ReportState = mongoose.models.ReportState || mongoose.model('ReportState', ReportStateSchema);
@@ -27,16 +31,21 @@ async function buildReport(models, ymd) {
     const next = new Date(from.getTime() + 36 * 3600 * 1000); // na pewno następny dzień, potem jego 00:00
     const to = warsawStart(ymdWarsaw(next));
     const range = { $gte: from, $lt: to };
+    const ownerRe = new RegExp('^' + OWNER + '$', 'i');
+    const match = { createdAt: range, $or: [{ username: { $not: ownerRe } }, { source: { $in: ['Survey', 'Reversal'] }, txId: OWNER_TX }] };
 
-    const bySource = await Earning.aggregate([{ $match: { createdAt: range } }, { $group: { _id: '$source', total: { $sum: '$amount' } } }]);
-    const src = n => { const g = bySource.find(x => x._id === n); return g ? g.total : 0; };
+    const bySource = await Earning.aggregate([
+        { $match: match },
+        { $group: { _id: { source: '$source', owner: { $eq: [{ $toLower: '$username' }, OWNER] } }, total: { $sum: '$amount' } } }
+    ]);
+    const src = n => bySource.filter(x => x._id.source === n).reduce((s, g) => s + g.total, 0);
     const revenueUsd = (src('Survey') + src('Reversal')) / 15;
-    const costUsd = bySource.filter(g => !NOT_COST.includes(g._id)).reduce((s, g) => s + g.total, 0) * 0.025;
+    const costUsd = bySource.filter(g => !g._id.owner && !NOT_COST.includes(g._id.source)).reduce((s, g) => s + g.total, 0) * 0.025;
     const wheelRs = src('Wheel') + src('Spinner');
     const refRs = src('Referral') + src('ReferralReversal') + src('ReferralFix');
 
     const partnersAggr = await Earning.aggregate([
-        { $match: { createdAt: range, source: { $in: ['Survey', 'Reversal'] } } },
+        { $match: { ...match, source: { $in: ['Survey', 'Reversal'] } } },
         { $group: { _id: { source: '$source', prefix: { $arrayElemAt: [{ $split: [{ $ifNull: ['$txId', ''] }, ':'] }, 0] } }, total: { $sum: '$amount' }, count: { $sum: 1 } } }
     ]);
     const NAMES = { cpx: 'CPX Research', 'cpx-rev': 'CPX Research', tr: 'TheoremReach', tw: 'TimeWall', 'tw-cb': 'TimeWall' };
