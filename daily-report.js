@@ -1,15 +1,35 @@
-// =================== DZIENNY RAPORT NA DISCORDA ===================
+// =================== DZIENNY I MIESIĘCZNY RAPORT NA DISCORDA ===================
 // Po północy (czasu polskiego) bot wysyła podsumowanie poprzedniego dnia na kanał raportów.
-// Data ostatniego raportu jest w bazie, więc restart serwera nie wyśle go drugi raz.
-// Gdy serwer śpi o północy (Render), raport pójdzie zaraz po jego obudzeniu.
+// 1. dnia miesiąca dochodzi druga wiadomość z podsumowaniem całego poprzedniego miesiąca.
+// Daty ostatnich raportów są w bazie, więc restart serwera nie wyśle ich drugi raz.
+// Gdy serwer śpi o północy (Render), raporty pójdą zaraz po jego obudzeniu.
 const mongoose = require('mongoose');
 
 const CHANNEL_ID = '1574874377068093481';
-const NOT_COST = ['Admin', 'BundleDeposit', 'BundleRefund', 'BundleRejected', 'BundleDone'];
-// konto właściciela: liczymy tylko jego ankiety z CPX i redeemy z TimeWalla (z cofnięciami),
-// a to, co na nich zarobi, nie jest kosztem, tylko zostaje w czystym zysku
+
+// właściciel: liczymy tylko jego ankiety z CPX i redeemy z TimeWalla (z cofnięciami);
+// cały przychód z nich jest jego i zostaje w czystym zysku strony
 const OWNER = 'xdoog3';
+const OWNER_LABEL = 'xDoog3';
 const OWNER_TX = /^(cpx|cpx-rev|tw|tw-cb):/;
+// VIP-y: z ich ankiet (razem z bonusem od właściciela) pokazujemy, ile zostało dla Ciebie, a ile dla nich
+const VIPS = [{ name: 'unikt_game', label: 'Aleks' }, { name: 'rusekmaczity1', label: 'Albert' }];
+const VIP_NAMES = VIPS.map(v => v.name);
+
+const SURVEY = ['Survey', 'Reversal'];
+const SURVEY_BONUS = ['OwnerBonus', 'OwnerBonusReversal'];
+const COSTS = [
+    { label: 'Polecenia', sources: ['Referral', 'ReferralReversal', 'ReferralFix'] },
+    { label: 'Koło', sources: ['Wheel', 'Spinner'] },
+    { label: 'Poziomy', sources: ['LevelUp'] },
+    { label: 'Kody promocyjne', sources: ['Promo'] }
+];
+const ACTIVE_SOURCES = ['Survey', 'Wheel', 'Spinner', 'Promo', 'LevelUp', 'AdMob Video']; // coś zrobił sam
+const RS_USD = 0.025;   // 1 R$ = $0,025
+const REV_PER_RS = 15;  // przychód strony: 15 R$ gracza = $1 od partnera
+
+const MONTHS = ['Styczeń', 'Luty', 'Marzec', 'Kwiecień', 'Maj', 'Czerwiec', 'Lipiec', 'Sierpień', 'Wrzesień', 'Październik', 'Listopad', 'Grudzień'];
+const LINE = '━━━━━━━━━━━━━━━━━━━━━━━━━━━━';
 
 const ReportStateSchema = new mongoose.Schema({ key: { type: String, unique: true }, value: String });
 const ReportState = mongoose.models.ReportState || mongoose.model('ReportState', ReportStateSchema);
@@ -22,77 +42,153 @@ function warsawStart(ymd) { // początek dnia (00:00 w Polsce) jako chwila UTC
     const off = new Date(guess.toLocaleString('en-US', { timeZone: 'Europe/Warsaw' })) - new Date(guess.toLocaleString('en-US', { timeZone: 'UTC' }));
     return new Date(guess.getTime() - off);
 }
-const usd = n => '$' + (Math.round((n || 0) * 100) / 100).toFixed(2);
-const rs = n => (Math.round((n || 0) * 100) / 100).toFixed(2) + ' R$';
+const nextDay = ymd => ymdWarsaw(warsawStart(ymd).getTime() + 36 * 3600 * 1000);
+const prevDay = ymd => ymdWarsaw(warsawStart(ymd).getTime() - 12 * 3600 * 1000);
+const monthStart = ym => ym + '-01'; // '2026-11' -> '2026-11-01'
+function shiftMonth(ym, k) { const [y, m] = ym.split('-').map(Number); const d = new Date(Date.UTC(y, m - 1 + k, 1)); return d.toISOString().slice(0, 7); }
+const usd = n => { const v = Math.round((n || 0) * 100) / 100; return (v < 0 ? '-$' : '$') + Math.abs(v).toFixed(2); };
+const signed = n => { const v = Math.round((n || 0) * 100) / 100; return (v < 0 ? '−$' : '+$') + Math.abs(v).toFixed(2); };
 
-async function buildReport(models, ymd) {
-    const { Earning, Payout, Bundle } = models;
-    const from = warsawStart(ymd);
-    const next = new Date(from.getTime() + 36 * 3600 * 1000); // na pewno następny dzień, potem jego 00:00
-    const to = warsawStart(ymdWarsaw(next));
+// ---------- liczenie statystyk dla dowolnego okresu [from, to) ----------
+async function computeStats(models, from, to) {
+    const { Earning, Payout, Bundle, User } = models;
     const range = { $gte: from, $lt: to };
-    const ownerRe = new RegExp('^' + OWNER + '$', 'i');
-    const match = { createdAt: range, $or: [{ username: { $not: ownerRe } }, { source: { $in: ['Survey', 'Reversal'] }, txId: OWNER_TX }] };
+    const who = { $let: { vars: { u: { $toLower: '$username' } }, in: { $cond: [{ $eq: ['$$u', OWNER] }, 'owner', { $cond: [{ $in: ['$$u', VIP_NAMES] }, '$$u', 'other'] }] } } };
+    const prefix = { $arrayElemAt: [{ $split: [{ $ifNull: ['$txId', ''] }, ':'] }, 0] };
 
-    const bySource = await Earning.aggregate([
-        { $match: match },
-        { $group: { _id: { source: '$source', owner: { $eq: [{ $toLower: '$username' }, OWNER] } }, total: { $sum: '$amount' } } }
+    const rows = await Earning.aggregate([
+        { $match: { createdAt: range } },
+        { $group: { _id: { who, source: '$source', prefix }, total: { $sum: '$amount' }, n: { $sum: 1 } } }
     ]);
-    const src = n => bySource.filter(x => x._id.source === n).reduce((s, g) => s + g.total, 0);
-    const revenueUsd = (src('Survey') + src('Reversal')) / 15;
-    const costUsd = bySource.filter(g => !g._id.owner && !NOT_COST.includes(g._id.source)).reduce((s, g) => s + g.total, 0) * 0.025;
-    const wheelRs = src('Wheel') + src('Spinner');
-    const refRs = src('Referral') + src('ReferralReversal') + src('ReferralFix');
+    const ownerSurvey = r => r._id.who === 'owner' && SURVEY.includes(r._id.source) && OWNER_TX.test(r._id.prefix + ':');
+    const counted = rows.filter(r => r._id.who !== 'owner' || ownerSurvey(r)); // z konta właściciela tylko CPX/TimeWall
+    const sum = (list, f) => list.filter(f).reduce((s, r) => s + r.total, 0);
 
-    const partnersAggr = await Earning.aggregate([
-        { $match: { ...match, source: { $in: ['Survey', 'Reversal'] } } },
-        { $group: { _id: { source: '$source', prefix: { $arrayElemAt: [{ $split: [{ $ifNull: ['$txId', ''] }, ':'] }, 0] } }, total: { $sum: '$amount' }, count: { $sum: 1 } } }
+    // przychód strony = wszystko, co zapłacili partnerzy
+    const revenue = sum(counted, r => SURVEY.includes(r._id.source)) / REV_PER_RS;
+
+    // koszty: zwykli gracze za ankiety + bonusy wszystkich (bez właściciela)
+    const costLines = [{ label: 'Ankiety graczy', usd: sum(counted, r => r._id.who === 'other' && (SURVEY.includes(r._id.source) || SURVEY_BONUS.includes(r._id.source))) * RS_USD }];
+    for (const c of COSTS) costLines.push({ label: c.label, usd: sum(counted, r => r._id.who !== 'owner' && c.sources.includes(r._id.source)) * RS_USD });
+    const cost = costLines.reduce((s, c) => s + c.usd, 0);
+
+    // VIP
+    const ownerUsd = sum(counted, r => r._id.who === 'owner') / REV_PER_RS;
+    const vips = VIPS.map(v => {
+        const surveyRs = sum(counted, r => r._id.who === v.name && SURVEY.includes(r._id.source));
+        const theirs = (surveyRs + sum(counted, r => r._id.who === v.name && SURVEY_BONUS.includes(r._id.source))) * RS_USD;
+        return { label: v.label, theirs, yours: surveyRs / REV_PER_RS - theirs };
+    });
+    const profit = revenue - cost - vips.reduce((s, v) => s + v.theirs, 0);
+
+    // gracze
+    const activeAgg = await Earning.aggregate([
+        { $match: { createdAt: range, source: { $in: ACTIVE_SOURCES } } },
+        { $group: { _id: { $toLower: '$username' } } }, { $count: 'n' }
     ]);
+    const newAgg = await User.aggregate([
+        { $match: { $expr: { $and: [{ $gte: [{ $toDate: '$_id' }, from] }, { $lt: [{ $toDate: '$_id' }, to] }] } } }, { $count: 'n' }
+    ]);
+    const reversed = counted.filter(r => r._id.source === 'Reversal');
+    const reversals = { n: reversed.reduce((s, r) => s + r.n, 0), usd: -reversed.reduce((s, r) => s + r.total, 0) / REV_PER_RS };
+
+    // partnerzy
     const NAMES = { cpx: 'CPX Research', 'cpx-rev': 'CPX Research', tr: 'TheoremReach', tw: 'TimeWall', 'tw-cb': 'TimeWall' };
     const partners = {};
-    for (const g of partnersAggr) {
-        const name = NAMES[g._id.prefix]; if (!name) continue;
-        const p = partners[name] || (partners[name] = { surveys: 0, robux: 0 });
-        if (g._id.source === 'Survey') p.surveys += g.count;
-        p.robux += g.total;
+    for (const r of counted.filter(r => SURVEY.includes(r._id.source))) {
+        const name = NAMES[r._id.prefix]; if (!name) continue;
+        const p = partners[name] || (partners[name] = { surveys: 0, usd: 0 });
+        if (r._id.source === 'Survey') p.surveys += r.n;
+        p.usd += r.total / REV_PER_RS;
     }
 
+    // wypłaty i pakiety
     const payoutGroup = async match => { const a = await Payout.aggregate([{ $match: match }, { $group: { _id: null, n: { $sum: 1 }, usd: { $sum: '$usdAmount' } } }]); return a[0] || { n: 0, usd: 0 }; };
-    const pDone = await payoutGroup({ status: 'Completed', resolvedAt: range });
-    const pRej = await payoutGroup({ status: 'Rejected', resolvedAt: range });
-    const pPend = await payoutGroup({ status: 'Pending Manual' });
+    const bundleGroup = async match => { if (!Bundle) return { n: 0, usd: 0 }; const a = await Bundle.aggregate([{ $match: match }, { $group: { _id: null, n: { $sum: 1 }, c: { $sum: '$priceC' } } }]); return a[0] ? { n: a[0].n, usd: a[0].c / 100 * RS_USD } : { n: 0, usd: 0 }; };
 
-    const bundleGroup = async match => { if (!Bundle) return { n: 0, usd: 0 }; const a = await Bundle.aggregate([{ $match: match }, { $group: { _id: null, n: { $sum: 1 }, c: { $sum: '$priceC' } } }]); return a[0] ? { n: a[0].n, usd: a[0].c / 100 * 0.025 } : { n: 0, usd: 0 }; };
-    const bDone = await bundleGroup({ status: 'done', doneAt: range });
-    const bRej = await bundleGroup({ status: 'rejected', doneAt: range });
-    const bPend = await bundleGroup({ status: 'paid' });
+    return {
+        revenue, cost, costLines, ownerUsd, vips, profit,
+        newPlayers: newAgg[0] ? newAgg[0].n : 0, active: activeAgg[0] ? activeAgg[0].n : 0, reversals, partners,
+        pDone: await payoutGroup({ status: 'Completed', resolvedAt: range }),
+        pRej: await payoutGroup({ status: 'Rejected', resolvedAt: range }),
+        bDone: await bundleGroup({ status: 'done', doneAt: range }),
+        bRej: await bundleGroup({ status: 'rejected', doneAt: range }),
+        pending: async () => ({ p: await payoutGroup({ status: 'Pending Manual' }), b: await bundleGroup({ status: 'paid' }) })
+    };
+}
 
+function compare(now, before, label) {
+    if (!(before > 0)) return `(${label}: ${usd(before)})`;
+    const pct = Math.round((now - before) / before * 100);
+    return `${pct > 0 ? '📈 +' : pct < 0 ? '📉 ' : '➖ '}${pct}% vs ${label}`;
+}
+
+function statLines(s, prevProfit, prevLabel) {
     const partnerLines = ['CPX Research', 'TimeWall', 'TheoremReach']
-        .filter(n => n !== 'TheoremReach' || partners[n])
-        .map(n => { const p = partners[n] || { surveys: 0, robux: 0 }; return `• ${n}: **${p.surveys}** ankiet • **${usd(p.robux / 15)}**`; });
-
+        .filter(n => n !== 'TheoremReach' || s.partners[n])
+        .map(n => { const p = s.partners[n] || { surveys: 0, usd: 0 }; return `• ${n}: **${p.surveys}** ankiet • **${usd(p.usd)}**`; });
     return [
-        `📊 **Raport dzienny – ${plDate(ymd)}**`,
+        `💰 Przychód strony: **${usd(s.revenue)}**`,
         '',
-        `💰 Przychód strony: **${usd(revenueUsd)}**`,
-        `💸 Koszt (do wypłaty graczom): **${usd(costUsd)}**`,
-        `👑 Czysty zysk: **${usd(revenueUsd - costUsd)}**`,
+        `💸 Koszty: **${usd(s.cost)}**`,
+        ...s.costLines.map(c => `• ${c.label}: ${usd(c.usd)}`),
         '',
-        `🎡 Gracze zarobili z koła: **${rs(wheelRs)}** (${usd(wheelRs * 0.025)})`,
-        `👥 Gracze zarobili z poleceń: **${rs(refRs)}** (${usd(refRs * 0.025)})`,
+        '⭐ **VIP**',
+        `• ${OWNER_LABEL}: **${signed(s.ownerUsd)}** (wliczone w zysk)`,
+        ...s.vips.map(v => `• ${v.label}: **${signed(v.yours)}** dla Ciebie • **${signed(-v.theirs)}** dla niego`),
+        '',
+        `👑 Czysty zysk strony: **${usd(s.profit)}**  ${compare(s.profit, prevProfit, prevLabel)}`,
+        '',
+        `👤 Nowi gracze: **${s.newPlayers}**`,
+        `🎮 Aktywni gracze: **${s.active}**`,
+        `↩️ Cofnięte ankiety: **${s.reversals.n}** • zabrali nam: **${usd(s.reversals.usd)}**`,
         '',
         '🤝 **Partnerzy**',
-        ...partnerLines,
+        ...partnerLines
+    ];
+}
+
+async function buildReport(models, ymd) {
+    const s = await computeStats(models, warsawStart(ymd), warsawStart(nextDay(ymd)));
+    const prev = await computeStats(models, warsawStart(prevDay(ymd)), warsawStart(ymd));
+    const pend = await s.pending();
+    return [
+        `## 📊 Raport dzienny – ${plDate(ymd)}`,
+        '',
+        ...statLines(s, prev.profit, 'wczoraj'),
         '',
         '💳 **Wypłaty**',
-        `• Zrealizowane: **${pDone.n}** • ${usd(pDone.usd)}`,
-        `• Odrzucone: **${pRej.n}** • ${usd(pRej.usd)}`,
-        `• Oczekujące (teraz): **${pPend.n}** • ${usd(pPend.usd)}`,
+        `• Zrealizowane: **${s.pDone.n}** • ${usd(s.pDone.usd)}`,
+        `• Odrzucone: **${s.pRej.n}** • ${usd(s.pRej.usd)}`,
+        `• Oczekujące (teraz): **${pend.p.n}** • ${usd(pend.p.usd)}`,
         '',
         '📦 **Pakiety**',
-        `• Zrealizowane: **${bDone.n}** • ${usd(bDone.usd)}`,
-        `• Odrzucone: **${bRej.n}** • ${usd(bRej.usd)}`,
-        `• Oczekujące (teraz): **${bPend.n}** • ${usd(bPend.usd)}`
+        `• Zrealizowane: **${s.bDone.n}** • ${usd(s.bDone.usd)}`,
+        `• Odrzucone: **${s.bRej.n}** • ${usd(s.bRej.usd)}`,
+        `• Oczekujące (teraz): **${pend.b.n}** • ${usd(pend.b.usd)}`
+    ].join('\n');
+}
+
+async function buildMonthReport(models, ym) { // ym = '2026-11'
+    const s = await computeStats(models, warsawStart(monthStart(ym)), warsawStart(monthStart(shiftMonth(ym, 1))));
+    const prevYm = shiftMonth(ym, -1);
+    const prev = await computeStats(models, warsawStart(monthStart(prevYm)), warsawStart(monthStart(ym)));
+    const mName = m => MONTHS[Number(m.slice(5, 7)) - 1];
+    return [
+        LINE, LINE,
+        '# 📅 PODSUMOWANIE MIESIĄCA',
+        `## 🗓️ ${mName(ym)} ${ym.slice(0, 4)}`,
+        LINE,
+        '',
+        ...statLines(s, prev.profit, mName(prevYm).toLowerCase()),
+        '',
+        '💳 **Wypłaty**',
+        `• Zrealizowane: **${s.pDone.n}** • ${usd(s.pDone.usd)}`,
+        `• Odrzucone: **${s.pRej.n}** • ${usd(s.pRej.usd)}`,
+        '',
+        '📦 **Pakiety**',
+        `• Zrealizowane: **${s.bDone.n}** • ${usd(s.bDone.usd)}`,
+        `• Odrzucone: **${s.bRej.n}** • ${usd(s.bRej.usd)}`
     ].join('\n');
 }
 
@@ -102,15 +198,31 @@ async function tick(client, models) {
     busy = true;
     try {
         const today = ymdWarsaw(Date.now());
-        const reportDay = ymdWarsaw(warsawStart(today).getTime() - 12 * 3600 * 1000); // dzień przed dzisiejszym (w Polsce)
+        const reportDay = prevDay(today); // dzień przed dzisiejszym (w Polsce)
+        const getCh = async () => client.channels.cache.get(CHANNEL_ID) || await client.channels.fetch(CHANNEL_ID).catch(() => null);
+
         const state = await ReportState.findOne({ key: 'lastDailyReport' }).lean();
-        if (state && state.value >= reportDay) return;
-        const text = await buildReport(models, reportDay);
-        const ch = client.channels.cache.get(CHANNEL_ID) || await client.channels.fetch(CHANNEL_ID).catch(() => null);
-        if (!ch) { console.error('[raport] nie mam dostępu do kanału raportów ' + CHANNEL_ID); return; }
-        await ch.send({ content: text, allowedMentions: { parse: [] } });
-        await ReportState.updateOne({ key: 'lastDailyReport' }, { $set: { value: reportDay } }, { upsert: true });
-    } catch (e) { console.error('[raport] dzienny raport nie wyszedł:', e.message); }
+        if (!state || state.value < reportDay) {
+            const text = await buildReport(models, reportDay);
+            const ch = await getCh();
+            if (!ch) { console.error('[raport] nie mam dostępu do kanału raportów ' + CHANNEL_ID); return; }
+            await ch.send({ content: text, allowedMentions: { parse: [] } });
+            await ReportState.updateOne({ key: 'lastDailyReport' }, { $set: { value: reportDay } }, { upsert: true });
+        }
+
+        // 1. dnia miesiąca: podsumowanie poprzedniego miesiąca, zaraz pod raportem dziennym
+        if (today.endsWith('-01')) {
+            const month = reportDay.slice(0, 7);
+            const mState = await ReportState.findOne({ key: 'lastMonthlyReport' }).lean();
+            if (!mState || mState.value < month) {
+                const text = await buildMonthReport(models, month);
+                const ch = await getCh();
+                if (!ch) { console.error('[raport] nie mam dostępu do kanału raportów ' + CHANNEL_ID); return; }
+                await ch.send({ content: text, allowedMentions: { parse: [] } });
+                await ReportState.updateOne({ key: 'lastMonthlyReport' }, { $set: { value: month } }, { upsert: true });
+            }
+        }
+    } catch (e) { console.error('[raport] raport nie wyszedł:', e.message); }
     finally { busy = false; }
 }
 
@@ -120,4 +232,4 @@ function startDailyReport(client, models) {
     setInterval(() => tick(client, models), 60 * 1000).unref();
 }
 
-module.exports = { startDailyReport, buildReport };
+module.exports = { startDailyReport, buildReport, buildMonthReport };
