@@ -47,6 +47,7 @@ const prevDay = ymd => ymdWarsaw(warsawStart(ymd).getTime() - 12 * 3600 * 1000);
 const monthStart = ym => ym + '-01'; // '2026-11' -> '2026-11-01'
 function shiftMonth(ym, k) { const [y, m] = ym.split('-').map(Number); const d = new Date(Date.UTC(y, m - 1 + k, 1)); return d.toISOString().slice(0, 7); }
 const usd = n => { const v = Math.round((n || 0) * 100) / 100; return (v < 0 ? '-$' : '$') + Math.abs(v).toFixed(2); };
+const theirsTxt = n => { const v = Math.round((n || 0) * 100) / 100; return (v < 0 ? '+$' : '−$') + Math.abs(v).toFixed(2); }; // dla niego: zawsze z minusem, chyba że cofnięcia przeważyły
 const signed = n => { const v = Math.round((n || 0) * 100) / 100; return (v < 0 ? '−$' : '+$') + Math.abs(v).toFixed(2); };
 
 // ---------- liczenie statystyk dla dowolnego okresu [from, to) ----------
@@ -67,11 +68,6 @@ async function computeStats(models, from, to) {
     // przychód strony = wszystko, co zapłacili partnerzy
     const revenue = sum(counted, r => SURVEY.includes(r._id.source)) / REV_PER_RS;
 
-    // koszty: zwykli gracze za ankiety + bonusy wszystkich (bez właściciela)
-    const costLines = [{ label: 'Ankiety graczy', usd: sum(counted, r => r._id.who === 'other' && (SURVEY.includes(r._id.source) || SURVEY_BONUS.includes(r._id.source))) * RS_USD }];
-    for (const c of COSTS) costLines.push({ label: c.label, usd: sum(counted, r => r._id.who !== 'owner' && c.sources.includes(r._id.source)) * RS_USD });
-    const cost = costLines.reduce((s, c) => s + c.usd, 0);
-
     // VIP
     const ownerUsd = sum(counted, r => r._id.who === 'owner') / REV_PER_RS;
     const vips = VIPS.map(v => {
@@ -79,7 +75,13 @@ async function computeStats(models, from, to) {
         const theirs = (surveyRs + sum(counted, r => r._id.who === v.name && SURVEY_BONUS.includes(r._id.source))) * RS_USD;
         return { label: v.label, theirs, yours: surveyRs / REV_PER_RS - theirs };
     });
-    const profit = revenue - cost - vips.reduce((s, v) => s + v.theirs, 0);
+    // koszty: zwykli gracze za ankiety + bonusy wszystkich (bez właściciela);
+    // część Aleksa i Alberta (ich ankiety z większym procentem) liczy się do kosztu ankiet graczy
+    const vipTheirs = vips.reduce((s, v) => s + v.theirs, 0);
+    const costLines = [{ label: 'Ankiety graczy', usd: sum(counted, r => r._id.who === 'other' && (SURVEY.includes(r._id.source) || SURVEY_BONUS.includes(r._id.source))) * RS_USD + vipTheirs }];
+    for (const c of COSTS) costLines.push({ label: c.label, usd: sum(counted, r => r._id.who !== 'owner' && c.sources.includes(r._id.source)) * RS_USD });
+    const cost = costLines.reduce((s, c) => s + c.usd, 0);
+    const profit = revenue - cost;
 
     // gracze
     const activeAgg = await Earning.aggregate([
@@ -135,7 +137,7 @@ function statLines(s, prevProfit, prevLabel) {
         '',
         '⭐ **VIP**',
         `• ${OWNER_LABEL}: **${signed(s.ownerUsd)}** (wliczone w zysk)`,
-        ...s.vips.map(v => `• ${v.label}: **${signed(v.yours)}** dla Ciebie • **${signed(-v.theirs)}** dla niego`),
+        ...s.vips.map(v => `• ${v.label}: **${signed(v.yours)}** dla Ciebie • **${theirsTxt(v.theirs)}** dla niego`),
         '',
         `👑 Czysty zysk strony: **${usd(s.profit)}**  ${compare(s.profit, prevProfit, prevLabel)}`,
         '',
