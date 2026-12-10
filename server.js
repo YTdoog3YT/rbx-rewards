@@ -1015,6 +1015,8 @@ const ADMOB_AVG_REVENUE_USD = 0.0005;
 const ADMOB_PLAYER_SHARE = 0.60;
 const ROBUX_COST_USD = 0.025;
 const CALCULATED_REWARD_RS = (ADMOB_AVG_REVENUE_USD * ADMOB_PLAYER_SHARE) / ROBUX_COST_USD;
+// WYŁĄCZONE (12.2026): zasady AdMob zabraniają nagród wymienialnych na pieniądze za reklamy, więc za wideo nie dopisujemy już R$
+const ADMOB_REWARDS_ENABLED = false;
 
 app.get('/api/mobile-config', (req, res) => {
     res.json({
@@ -1024,6 +1026,7 @@ app.get('/api/mobile-config', (req, res) => {
 });
 
 app.get('/api/admob-settings', (req, res) => {
+    if (!ADMOB_REWARDS_ENABLED) return res.json({ enabled: false, rewardAmount: 0, buttonText: 'Niedostępne' });
     res.json({
         rewardAmount: parseFloat(CALCULATED_REWARD_RS.toFixed(3)),
         buttonText: `Obejrzyj wideo za ${CALCULATED_REWARD_RS.toFixed(3)} R$`
@@ -1033,6 +1036,7 @@ app.get('/api/admob-settings', (req, res) => {
 const ADMOB_REWARDED_UNIT_ID = '9266337617'; // z ca-app-pub-6665069359963275/9266337617
 
 app.get('/api/admob-reward', async (req, res) => {
+    if (!ADMOB_REWARDS_ENABLED) return res.status(200).send('Rewards disabled'); // nic nie dopisujemy
     const { user_id, transaction_id, ad_unit } = req.query;
 
     // 1) podpis Google: bez niego każdy mógłby sam wywołać ten adres i dopisać sobie R$
