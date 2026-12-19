@@ -138,7 +138,7 @@ module.exports = function registerAdminRoutes(app, d) {
         try {
             const polandMidnight = getPolandMidnight();
             const dailyPointsAggr = await Earning.aggregate([
-                { $match: { createdAt: { $gte: polandMidnight }, source: { $nin: ['Admin', 'Promo', 'BundleDeposit', 'BundleRefund', 'BundleRejected', 'BundleDone'] } } },
+                { $match: { createdAt: { $gte: polandMidnight }, source: { $nin: ['Admin', 'Promo', 'BundleDeposit', 'BundleRefund', 'BundleRejected', 'BundleDone', 'MerchOrder', 'MerchRefund'] } } },
                 { $group: { _id: null, total: { $sum: "$amount" } } }
             ]);
             const dailyRobux = dailyPointsAggr.length > 0 ? dailyPointsAggr[0].total : 0;

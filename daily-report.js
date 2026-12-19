@@ -4,6 +4,7 @@
 // Daty ostatnich raportów są w bazie, więc restart serwera nie wyśle ich drugi raz.
 // Gdy serwer śpi o północy (Render), raporty pójdą zaraz po jego obudzeniu.
 const mongoose = require('mongoose');
+const merch = require('./merch'); // zatwierdzony merch do raportu
 
 const CHANNEL_ID = '1574874377068093481';
 
@@ -80,6 +81,10 @@ async function computeStats(models, from, to) {
     const vipTheirs = vips.reduce((s, v) => s + v.theirs, 0);
     const costLines = [{ label: 'Ankiety graczy', usd: sum(counted, r => r._id.who === 'other' && (SURVEY.includes(r._id.source) || SURVEY_BONUS.includes(r._id.source))) * RS_USD + vipTheirs }];
     for (const c of COSTS) costLines.push({ label: c.label, usd: sum(counted, r => r._id.who !== 'owner' && c.sources.includes(r._id.source)) * RS_USD });
+    // merch: punkty gracza są już w kosztach (liczone, gdy je zarobił). Tu dochodzi tylko różnica:
+    // realny koszt u dostawcy minus wartość wydanych R$ (na minusie = merch nam zarobił)
+    const merchRows = await merch.merchStats(from, to);
+    if (merchRows.length) costLines.push({ label: 'Merch (realny koszt − wartość R$)', usd: merchRows.reduce((s, m) => s + m.costUsd - m.valueUsd, 0) });
     const cost = costLines.reduce((s, c) => s + c.usd, 0);
     const profit = revenue - cost;
 
@@ -109,7 +114,7 @@ async function computeStats(models, from, to) {
     const bundleGroup = async match => { if (!Bundle) return { n: 0, usd: 0 }; const a = await Bundle.aggregate([{ $match: match }, { $group: { _id: null, n: { $sum: 1 }, c: { $sum: '$priceC' } } }]); return a[0] ? { n: a[0].n, usd: a[0].c / 100 * RS_USD } : { n: 0, usd: 0 }; };
 
     return {
-        revenue, cost, costLines, ownerUsd, vips, profit,
+        revenue, cost, costLines, ownerUsd, vips, profit, merchRows,
         newPlayers: newAgg[0] ? newAgg[0].n : 0, active: activeAgg[0] ? activeAgg[0].n : 0, reversals, partners,
         pDone: await payoutGroup({ status: 'Completed', resolvedAt: range }),
         pRej: await payoutGroup({ status: 'Rejected', resolvedAt: range }),
@@ -117,6 +122,21 @@ async function computeStats(models, from, to) {
         bRej: await bundleGroup({ status: 'rejected', doneAt: range }),
         pending: async () => ({ p: await payoutGroup({ status: 'Pending Manual' }), b: await bundleGroup({ status: 'paid' }) })
     };
+}
+
+// sekcja merchu: per produkt sztuki, R$, wartość, realny koszt i zarobek (USD i PLN z NBP)
+async function merchLines(rows, pendingNow) {
+    const f = await merch.usdPln();
+    const both = n => usd(n) + (f.rate ? ` / ${(Math.round(n * f.rate * 100) / 100).toFixed(2)} zł` : '');
+    const out = ['🛒 **Merch**'];
+    if (!rows.length) out.push('• Brak zatwierdzonych zamówień');
+    for (const m of rows) out.push(`• ${m.label}: **${m.n}** szt. • ${Math.round(m.rs * 100) / 100} R$ = ${both(m.valueUsd)} • koszt ${both(m.costUsd)} • zarobek **${both(m.valueUsd - m.costUsd)}**`);
+    if (rows.length > 1) {
+        const t = rows.reduce((a, m) => ({ n: a.n + m.n, v: a.v + m.valueUsd, c: a.c + m.costUsd }), { n: 0, v: 0, c: 0 });
+        out.push(`• Razem: **${t.n}** szt. • ${both(t.v)} • koszt ${both(t.c)} • zarobek **${both(t.v - t.c)}**`);
+    }
+    if (pendingNow != null) out.push(`• Czeka na zatwierdzenie (teraz): **${pendingNow}**`);
+    return out;
 }
 
 function compare(now, before, label) {
@@ -167,7 +187,9 @@ async function buildReport(models, ymd) {
         '📦 **Pakiety**',
         `• Zrealizowane: **${s.bDone.n}** • ${usd(s.bDone.usd)}`,
         `• Odrzucone: **${s.bRej.n}** • ${usd(s.bRej.usd)}`,
-        `• Oczekujące (teraz): **${pend.b.n}** • ${usd(pend.b.usd)}`
+        `• Oczekujące (teraz): **${pend.b.n}** • ${usd(pend.b.usd)}`,
+        '',
+        ...(await merchLines(s.merchRows, await merch.merchPendingCount().catch(() => null)))
     ].join('\n');
 }
 
@@ -190,8 +212,21 @@ async function buildMonthReport(models, ym) { // ym = '2026-11'
         '',
         '📦 **Pakiety**',
         `• Zrealizowane: **${s.bDone.n}** • ${usd(s.bDone.usd)}`,
-        `• Odrzucone: **${s.bRej.n}** • ${usd(s.bRej.usd)}`
+        `• Odrzucone: **${s.bRej.n}** • ${usd(s.bRej.usd)}`,
+        '',
+        ...(await merchLines(s.merchRows, null))
     ].join('\n');
+}
+
+// Discord przyjmuje max 2000 znaków w wiadomości, dłuższy raport idzie w kilku częściach (po całych liniach)
+async function sendLong(ch, text) {
+    const parts = []; let cur = '';
+    for (const line of text.split('\n')) {
+        if (cur && cur.length + line.length + 1 > 1900) { parts.push(cur); cur = ''; }
+        cur += (cur ? '\n' : '') + line;
+    }
+    if (cur) parts.push(cur);
+    for (const part of parts) await ch.send({ content: part, allowedMentions: { parse: [] } });
 }
 
 let busy = false;
@@ -208,7 +243,7 @@ async function tick(client, models) {
             const text = await buildReport(models, reportDay);
             const ch = await getCh();
             if (!ch) { console.error('[raport] nie mam dostępu do kanału raportów ' + CHANNEL_ID); return; }
-            await ch.send({ content: text, allowedMentions: { parse: [] } });
+            await sendLong(ch, text);
             await ReportState.updateOne({ key: 'lastDailyReport' }, { $set: { value: reportDay } }, { upsert: true });
         }
 
@@ -220,7 +255,7 @@ async function tick(client, models) {
                 const text = await buildMonthReport(models, month);
                 const ch = await getCh();
                 if (!ch) { console.error('[raport] nie mam dostępu do kanału raportów ' + CHANNEL_ID); return; }
-                await ch.send({ content: text, allowedMentions: { parse: [] } });
+                await sendLong(ch, text);
                 await ReportState.updateOne({ key: 'lastMonthlyReport' }, { $set: { value: month } }, { upsert: true });
             }
         }

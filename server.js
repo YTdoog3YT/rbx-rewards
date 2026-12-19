@@ -123,7 +123,8 @@ const Ticket = mongoose.model('Ticket', TicketSchema);
 const CounterSchema = new mongoose.Schema({ _id: String, seq: { type: Number, default: 0 } });
 const Counter = mongoose.model('Counter', CounterSchema);
 
-const dbModels = { User, Earning, Payout, PromoCode, Bundle, Ticket, Counter };
+const merch = require('./merch'); // merch: czapki, breloczki (merch.js)
+const dbModels = { User, Earning, Payout, PromoCode, Bundle, Ticket, Counter, MerchOrder: merch.MerchOrder };
 
 function allocateGoalProgress(user, amountToAllocate) {
     let remaining = amountToAllocate;
@@ -200,10 +201,10 @@ setInterval(() => { const now = Date.now(); for (const [k, v] of sessionCache) i
 
 const accountBlock = require('./account-block');
 const { chatRoleFor } = require('./chat-roles');
-const PROTECTED_GET_RE = /^\/api\/(points|user-stats|goals|earning-history|inbox|promo-history|referral-stats|referral-list|bundles|support-status|notifications|block-status)\/([^/?]+)/;
+const PROTECTED_GET_RE = /^\/api\/(points|user-stats|goals|earning-history|inbox|promo-history|referral-stats|referral-list|bundles|support-status|notifications|block-status|merch-orders)\/([^/?]+)/;
 const PROTECTED_POST = new Set(['/api/withdraw', '/api/goals/add', '/api/goals/cancel', '/api/goals/clear', '/api/claim-level', '/api/spin-wheel',
     '/api/redeem-promo', '/api/redeem-code', '/api/support-ticket', '/api/bundles/create', '/api/bundles/deposit', '/api/bundles/withdraw',
-    '/api/discord/link-start', '/api/notifications/seen']);
+    '/api/discord/link-start', '/api/notifications/seen', '/api/merch/quote', '/api/merch/order']);
 
 app.use(async (req, res, next) => {
     try {
@@ -531,7 +532,7 @@ app.get('/api/latest-earners', async (req, res) => { try { res.json(await Earnin
 app.get('/api/latest-payouts', async (req, res) => { try { res.json(await Payout.find({ status: 'Completed' }).select('username pointsWithdrawn createdAt').sort({ createdAt: -1 }).limit(5)); } catch (e) { res.json([]); } });
 app.get('/api/leaderboard', async (req, res) => {
     try {
-        const period = req.query.period || '7days'; const now = new Date(); let matchStage = { source: { $nin: ['Promo', 'Admin', 'BundleDeposit', 'BundleRefund', 'BundleRejected', 'BundleDone'] } };
+        const period = req.query.period || '7days'; const now = new Date(); let matchStage = { source: { $nin: ['Promo', 'Admin', 'BundleDeposit', 'BundleRefund', 'BundleRejected', 'BundleDone', 'MerchOrder', 'MerchRefund'] } };
         if (period !== 'alltime') { let startDate = new Date(); if (period === 'today') startDate = getPolandMidnight(); else if (period === '7days') startDate.setDate(now.getDate() - 7); else if (period === '30days') startDate.setDate(now.getDate() - 30); else if (period === 'year') startDate.setFullYear(now.getFullYear() - 1); matchStage.createdAt = { $gte: startDate }; }
         const leaderboard = await Earning.aggregate([{ $match: matchStage }, { $group: { _id: "$username", earned: { $sum: "$amount" } } }, { $sort: { earned: -1 } }, { $limit: 100 }, { $project: { _id: 0, username: "$_id", earned: 1 } }]); res.json(leaderboard);
     } catch (error) { res.status(500).json({ error: "Błąd podczas ładowania rankingu." }); }
@@ -1343,6 +1344,8 @@ app.get('/api/user-balance/:username', async (req, res) => {
 require('./notifications').registerNotificationRoutes(app, { User, findUserCI });
 // --- PUBLICZNE STATYSTYKI I DOWODY WYPŁAT (public-stats.js) ---
 require('./public-stats').registerPublicStats(app, { User, Payout, Bundle, getPolandMidnight });
+// --- MERCH: /api/merch/... (merch.js) ---
+merch.registerMerchRoutes(app, { User, Earning, Payout, findUserCI });
 
 // --- BLOKADA KONTA: ekran blokady /api/block-status/... jest w pliku account-block.js ---
 accountBlock.registerBlockRoutes(app, { User, Ticket, findUserCI, discordGuildId: () => discordBot.GUILD_ID });
@@ -1360,6 +1363,7 @@ if (discordClient) {
     discordClient.once('clientReady', () => { 
         console.log(`🤖 Bot Discord połączony!`); 
         discordBot.init(discordClient, dbModels); 
+        merch.initDiscord(discordClient, dbModels); // przyciski zamówień merchu i !merchinfo (merch.js)
         errorAlerts.attachDiscord(discordClient);
         require('./daily-report').startDailyReport(discordClient, dbModels); // raport dzienny o północy (daily-report.js)
         require('./reminders').startReminders(discordClient); // przypomnienia na prywatne wiadomości (reminders.js)

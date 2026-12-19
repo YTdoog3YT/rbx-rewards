@@ -45,7 +45,7 @@ Object.assign(translations.ru, {"dashEarnedAds": "Заработано на ре
 
     function actName(it) {
         if (it.recordType === 'payout') return tr('historyPayout');
-        const map = { Promo: 'historyPromo', Referral: 'historyRef', LevelUp: 'historyLevel', Wheel: 'historyWheel', Spinner: 'historyWheel', BundleDeposit: 'historyBundle', BundleRefund: 'historyBundleRefund', BundleRejected: 'historyBundleRejected', BundleDone: 'historyBundleDone', Reversal: 'historyReversal', ReferralReversal: 'historyRefReversal', OwnerBonus: 'historyOwnerBonus', ReferralFix: 'historyReferralFix', OwnerBonusReversal: 'historyOwnerBonusReversal', Admin: 'dashAdmin', 'AdMob Video': 'dashAdmob' };
+        const map = { Promo: 'historyPromo', Referral: 'historyRef', LevelUp: 'historyLevel', Wheel: 'historyWheel', Spinner: 'historyWheel', BundleDeposit: 'historyBundle', BundleRefund: 'historyBundleRefund', BundleRejected: 'historyBundleRejected', BundleDone: 'historyBundleDone', Reversal: 'historyReversal', ReferralReversal: 'historyRefReversal', OwnerBonus: 'historyOwnerBonus', ReferralFix: 'historyReferralFix', OwnerBonusReversal: 'historyOwnerBonusReversal', Admin: 'dashAdmin', 'AdMob Video': 'dashAdmob', MerchOrder: 'historyMerch', MerchRefund: 'historyMerchRefund' };
         return tr(map[it.source] || 'dashSurvey');
     }
 
