@@ -30,6 +30,7 @@ const PRODUCTS = {
         provider: 'printify', emoji: '🔑', title: 'RBX Rewards Keychain',
         file: SITE + '/merch/rbx_keychain_design.png', // okrągły projekt z ciemnym tłem (sublimacja nie drukuje bieli)
         link: 'https://printify.com/app/orders',
+        images: ['/merch/keychain_1.jpg', '/merch/keychain_2.jpg', '/merch/keychain_3.jpg'], // zdjęcia na stronie (mockupy z Printify)
         spec: () => String(process.env.PRINTIFY_KEYCHAIN || '').trim(),          // "blueprint:provider:variant"
         costUsd: () => Number(process.env.PRINTIFY_KEYCHAIN_COST_USD || 0)       // cena produktu bez wysyłki, z katalogu Printify
     }
@@ -214,7 +215,7 @@ let discordClient = null;
 function registerMerchRoutes(app, { User, Earning, Payout, findUserCI }) {
     app.get('/api/merch/products', (req, res) => {
         res.json({
-            products: Object.entries(PRODUCTS).map(([id, p]) => ({ id, emoji: p.emoji, title: p.title, image: p.file, available: productReady(id) })),
+            products: Object.entries(PRODUCTS).map(([id, p]) => ({ id, emoji: p.emoji, title: p.title, image: (p.images || [])[0] || p.file, images: p.images || [p.file], available: productReady(id) })),
             markupPct: Math.round(MERCH_MARKUP * 100), rsUsd: RS_USD
         });
     });

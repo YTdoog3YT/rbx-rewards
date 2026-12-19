@@ -80,7 +80,9 @@
             const btn = p.available
                 ? `<button class="btn-action" style="margin-top: 10px; padding: 8px 16px;" onclick="openMerchOrder('${esc(p.id)}')">${esc(tr('merchPick'))}</button>`
                 : `<div style="color: #888; margin-top: 10px; font-weight: bold;">${esc(tr('merchSoon'))}</div>`;
-            html += `<div class="bundle-offer" style="cursor: default;"><img src="${esc(p.image)}" alt="" style="height: 80px; max-width: 100%; object-fit: contain; margin-bottom: 8px;"><h4>${esc(p.emoji)} ${esc(p.title)}</h4>${btn}</div>`;
+            const imgs = (p.images && p.images.length ? p.images : [p.image]);
+            const thumbs = imgs.length > 1 ? `<div style="display: flex; gap: 6px; justify-content: center; margin-bottom: 8px;">${imgs.map(u => `<img src="${esc(u)}" alt="" onclick="document.getElementById('merchImg_${esc(p.id)}').src=this.src" style="width: 44px; height: 44px; object-fit: cover; border-radius: 6px; border: 1px solid #333947; cursor: pointer;">`).join('')}</div>` : '';
+            html += `<div class="bundle-offer" style="cursor: default;"><img id="merchImg_${esc(p.id)}" src="${esc(imgs[0])}" alt="" style="width: 100%; max-width: 220px; aspect-ratio: 1; object-fit: cover; border-radius: 10px; margin-bottom: 8px;">${thumbs}<h4>${esc(p.emoji)} ${esc(p.title)}</h4>${btn}</div>`;
         });
         html += `</div><h3 style="color: #fff; margin: 25px 0 12px;">${esc(tr('merchMyTitle'))}</h3>`;
         if (!orders.length) html += `<p style="color: #888;">${esc(tr('merchEmpty'))}</p>`;
