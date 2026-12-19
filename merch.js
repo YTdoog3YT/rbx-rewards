@@ -28,7 +28,7 @@ const PRODUCTS = {
     },
     keychain: {
         provider: 'printify', emoji: '🔑', title: 'RBX Rewards Keychain',
-        file: SITE + '/merch/rbx_rewards_R_icon.png',
+        file: SITE + '/merch/rbx_keychain_design.png', // okrągły projekt z ciemnym tłem (sublimacja nie drukuje bieli)
         link: 'https://printify.com/app/orders',
         spec: () => String(process.env.PRINTIFY_KEYCHAIN || '').trim(),          // "blueprint:provider:variant"
         costUsd: () => Number(process.env.PRINTIFY_KEYCHAIN_COST_USD || 0)       // cena produktu bez wysyłki, z katalogu Printify
