@@ -1569,7 +1569,7 @@ function logoutUser() {
     });
 
     function switchTab(tabId) {
-        const tabs = ['home', 'earn', 'goals', 'wheel', 'levels', 'bundles', 'leaderboard', 'referrals', 'promocodes', 'support', 'settings', 'admin'];
+        const tabs = ['home', 'earn', 'goals', 'wheel', 'levels', 'bundles', 'leaderboard', 'referrals', 'promocodes', 'support', 'settings', 'calc', 'admin'];
         tabs.forEach(id => { const el = document.getElementById('tab-' + id); if (el) el.style.display = 'none'; });
         const targetEl = document.getElementById('tab-' + tabId);
         if (targetEl) targetEl.style.display = 'block';
@@ -2404,5 +2404,6 @@ else if (item.source === 'Admin') {
 <script src="/avatars.js"></script>
 <script src="/currency.js"></script>
 <script src="/rename.js"></script>
+<script src="/calculator.js"></script>
 </body>
 </html>
