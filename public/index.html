@@ -312,6 +312,9 @@
   <link rel="stylesheet" href="/ui-extra.css">
   <link rel="stylesheet" href="/notifications.css">
   <link rel="stylesheet" href="/account-block.css">
+  <!-- tryb jasny: od razu przy wczytaniu, żeby strona nie mignęła na ciemno (resztę robi /settings.js) -->
+  <script>try { if (localStorage.getItem('rbx_theme') === 'light') { document.documentElement.classList.add('theme-light', 'theme-pending'); setTimeout(function () { document.documentElement.classList.remove('theme-pending'); }, 3000); } } catch (e) {}</script>
+  <style>html.theme-pending body { visibility: hidden; } html.theme-light { background: #eceef2; }</style>
 </head>
 <body class="on-home-tab">
 
@@ -1566,7 +1569,7 @@ function logoutUser() {
     });
 
     function switchTab(tabId) {
-        const tabs = ['home', 'earn', 'goals', 'wheel', 'levels', 'bundles', 'leaderboard', 'referrals', 'promocodes', 'support', 'admin'];
+        const tabs = ['home', 'earn', 'goals', 'wheel', 'levels', 'bundles', 'leaderboard', 'referrals', 'promocodes', 'support', 'settings', 'admin'];
         tabs.forEach(id => { const el = document.getElementById('tab-' + id); if (el) el.style.display = 'none'; });
         const targetEl = document.getElementById('tab-' + tabId);
         if (targetEl) targetEl.style.display = 'block';
@@ -2397,5 +2400,6 @@ else if (item.source === 'Admin') {
   <script src="/home-stats.js"></script>
   <script src="/merch.js"></script>
 <script src="/country.js"></script>
+<script src="/settings.js"></script>
 </body>
 </html>

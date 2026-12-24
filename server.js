@@ -78,6 +78,7 @@ const UserSchema = new mongoose.Schema({
     discordLinkedId: { type: String, default: null }, discordLinkedName: { type: String, default: '' }, discordLinkedAt: { type: Date, default: null },
     notifSeenAt: { type: Date, default: null }, // kiedy gracz ostatnio otworzył dzwonek z powiadomieniami
     payoutBlocked: { type: Boolean, default: false }, // blokada wypłat ustawiana w panelu admina
+    theme: { type: String, default: 'dark' }, // wygląd strony: dark / light (zakładka Ustawienia)
     country: { type: String, default: null }, // kod kraju ISO (np. PL), wybierany raz; zmiana tylko przez Support
     accountBlocked: { type: Boolean, default: false }, blockedUntil: { type: Date, default: null } // blokada całego konta (null = na zawsze)
 });
@@ -204,10 +205,10 @@ setInterval(() => { const now = Date.now(); for (const [k, v] of sessionCache) i
 
 const accountBlock = require('./account-block');
 const { chatRoleFor } = require('./chat-roles');
-const PROTECTED_GET_RE = /^\/api\/(points|user-stats|goals|earning-history|inbox|promo-history|referral-stats|referral-list|bundles|support-status|notifications|block-status|merch-orders|account-country)\/([^/?]+)/;
+const PROTECTED_GET_RE = /^\/api\/(points|user-stats|goals|earning-history|inbox|promo-history|referral-stats|referral-list|bundles|support-status|notifications|block-status|merch-orders|account-country|account-settings)\/([^/?]+)/;
 const PROTECTED_POST = new Set(['/api/withdraw', '/api/goals/add', '/api/goals/cancel', '/api/goals/clear', '/api/claim-level', '/api/spin-wheel',
     '/api/redeem-promo', '/api/redeem-code', '/api/support-ticket', '/api/bundles/create', '/api/bundles/deposit', '/api/bundles/withdraw',
-    '/api/discord/link-start', '/api/notifications/seen', '/api/merch/quote', '/api/merch/order', '/api/account-country']);
+    '/api/discord/link-start', '/api/notifications/seen', '/api/merch/quote', '/api/merch/order', '/api/account-country', '/api/account-settings/theme']);
 
 app.use(async (req, res, next) => {
     try {
@@ -1436,6 +1437,7 @@ require('./public-stats').registerPublicStats(app, { User, Payout, Bundle, getPo
 // --- MERCH: /api/merch/... (merch.js) ---
 merch.registerMerchRoutes(app, { User, Earning, Payout, findUserCI });
 require('./country').registerCountryRoutes(app, { User, findUserCI, usdPln: merch.usdPln });
+require('./account-settings').registerSettingsRoutes(app, { User, findUserCI });
 
 // --- BLOKADA KONTA: ekran blokady /api/block-status/... jest w pliku account-block.js ---
 accountBlock.registerBlockRoutes(app, { User, Ticket, findUserCI, discordGuildId: () => discordBot.GUILD_ID });
