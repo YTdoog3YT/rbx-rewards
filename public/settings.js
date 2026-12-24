@@ -68,15 +68,18 @@
     }
     // ciemne, szare tła -> jasne. Tło strony i pola wpisywania = jasnoszare, karty i panele = białe,
     // jaśniejsze elementy z ciemnego (hover, wyróżnienia) = lekko szare, żeby było widać różnicę
+    // tło strony = szare, wszystkie karty / tabelki = bardzo jasny szary, hover = odrobinę ciemniej
     function bgLight(l) {
-        if (l <= 0.12) return 0.935 + Math.max(0, l - 0.06);
-        return Math.max(0.82, 0.995 - (l - 0.12) * 0.9);
+        if (l <= 0.075) return 0.915;
+        if (l <= 0.13) return 0.962;
+        return Math.max(0.84, 0.962 - (l - 0.13) * 0.8);
     }
     function mapDark(str, minAlpha) {
         const c = parseColor(str); if (!c || c.a < minAlpha) return null;
         const { h, s, l } = toHsl(c);
-        if (s > 0.35 || l > 0.45) return null;
-        return fromHsl(h, Math.min(s, 0.25), bgLight(l), c.a);
+        if (l > 0.45) return null;
+        if (s > 0.35 && l > 0.2) return null;               // kolorowe akcenty (zielony, złoty...) zostają
+        return fromHsl(h, Math.min(s, s > 0.35 ? 0.5 : 0.2), bgLight(l), c.a); // bardzo ciemne z odcieniem -> jasny odcień
     }
     // ramki: delikatne, jasnoszare
     function mapBorder(str) {
@@ -212,6 +215,7 @@
             box-shadow: 0 2px 4px rgba(16, 24, 40, 0.06), 0 16px 36px rgba(0, 160, 80, 0.16) !important; }
         html.theme-light .nav-item.active { background-image: linear-gradient(135deg, #00e676, #00c853) !important; box-shadow: 0 6px 18px rgba(0, 200, 100, 0.35) !important; }
         html.theme-light .section-title { text-shadow: 0 1px 0 rgba(255, 255, 255, 0.6); }
+        html.theme-light img[src*="cpx-logo"] { filter: brightness(0.25); } /* białe logo CPX byłoby niewidoczne */
         .set-box { padding: 0; overflow: hidden; }
         .set-section { border-bottom: 1px solid #2a2e39; }
         .set-section:last-child { border-bottom: none; }
