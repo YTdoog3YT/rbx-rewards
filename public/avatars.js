@@ -43,7 +43,22 @@
     css.textContent = `
         .rbx-av { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; vertical-align: middle; margin-right: 6px; display: inline-block; background: #14171d; }
         .rbx-av-pad { margin-right: 5px; }
-        .podium-name .rbx-av { width: 26px; height: 26px; }
+        /* ranking: duże profilowe na podium, nick wyśrodkowany pod zdjęciem */
+        .podium-step { height: auto !important; display: flex; flex-direction: column; align-items: center; }
+        .podium-1 { min-height: 280px; } .podium-2 { min-height: 245px; } .podium-3 { min-height: 215px; }
+        .podium-avatar { font-size: 2.2rem !important; margin-bottom: 6px !important; line-height: 1; }
+        .podium-name { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; }
+        .podium-name [data-player] { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .podium-name .rbx-av, .podium-name .rbx-av-pad { width: 96px; height: 96px; margin: 0; border-radius: 50%; border: 3px solid #c0c0c0; box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45); }
+        .podium-name .rbx-av-pad { display: flex; align-items: center; justify-content: center; font-size: 2.8rem; background: #14171d; }
+        .podium-1 .podium-name .rbx-av, .podium-1 .podium-name .rbx-av-pad { width: 116px; height: 116px; border-color: #ffd700; box-shadow: 0 0 26px rgba(255, 215, 0, 0.35); }
+        .podium-1 .podium-name .rbx-av-pad { font-size: 3.3rem; }
+        .podium-3 .podium-name .rbx-av, .podium-3 .podium-name .rbx-av-pad { border-color: #cd7f32; }
+        @media (max-width: 768px) {
+            .podium-1 { min-height: 220px; } .podium-2 { min-height: 195px; } .podium-3 { min-height: 175px; }
+            .podium-name .rbx-av, .podium-name .rbx-av-pad { width: 62px; height: 62px; font-size: 1.9rem; }
+            .podium-1 .podium-name .rbx-av, .podium-1 .podium-name .rbx-av-pad { width: 74px; height: 74px; font-size: 2.2rem; }
+        }
         .rbx-av-me { width: 38px; height: 38px; margin: 0; border: 2px solid #00e676; flex: 0 0 auto; align-self: center; }
         .av-set-preview { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; border: 2px solid #00e676; background: #14171d; display: inline-flex; align-items: center; justify-content: center; font-size: 30px; }
         .av-set-pending { color: #ffb703; font-size: 0.85rem; font-weight: bold; }

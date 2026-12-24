@@ -1,4 +1,4 @@
-const { ActionRowBuilder, ButtonBuilder, ButtonStyle, ModalBuilder, TextInputBuilder, TextInputStyle, InteractionType, ChannelType, PermissionFlagsBits, OverwriteType } = require('discord.js');
+const { ActionRowBuilder, ButtonBuilder, ButtonStyle, ModalBuilder, TextInputBuilder, TextInputStyle, InteractionType, ChannelType, PermissionFlagsBits, OverwriteType, MessageFlags } = require('discord.js');
 
 const { hashPin, generatePin, isValidPin } = require('./pin-utils');
 const { notify, notifyAll, hasUnreadTicketNotice } = require('./notifications');
@@ -263,19 +263,19 @@ module.exports = {
             const userId = interaction.user.id;
 
             const wait = IDEA_COOLDOWN_MS - (Date.now() - (ideaLastPublish.get(userId) || 0));
-            if (wait > 0) return interaction.reply({ content: `⏳ You can add another idea in ${Math.ceil(wait / 60000)} min.`, ephemeral: true });
+            if (wait > 0) return interaction.reply({ content: `⏳ You can add another idea in ${Math.ceil(wait / 60000)} min.`, flags: MessageFlags.Ephemeral });
 
             const existingId = ideaThreads.get(userId);
             if (existingId) {
                 const t = await client.channels.fetch(existingId).catch(() => null);
                 if (t) {
                     if (t.archived) await t.setArchived(false).catch(() => {});
-                    return interaction.reply({ content: `📝 You already have an open idea thread: <#${t.id}>`, ephemeral: true });
+                    return interaction.reply({ content: `📝 You already have an open idea thread: <#${t.id}>`, flags: MessageFlags.Ephemeral });
                 }
                 ideaThreads.delete(userId);
             }
 
-            await interaction.deferReply({ ephemeral: true });
+            await interaction.deferReply({ flags: MessageFlags.Ephemeral });
             try {
                 const parent = interaction.channel;
                 if (!parent || parent.id !== KANAL_POMYSLY_ID) return interaction.editReply('❌ This button only works in the ideas channel.');
@@ -387,11 +387,11 @@ module.exports = {
             const cid = interaction.customId || '';
             const isKeep = cid.startsWith('blockkeep_'), isUnblock = cid.startsWith('blockunblock_');
             if (!isKeep && !isUnblock) return;
-            if (interaction.user.id !== ADMIN_DISCORD_ID) return interaction.reply({ content: '❌ Only the owner can decide on the block.', ephemeral: true }).catch(() => {});
+            if (interaction.user.id !== ADMIN_DISCORD_ID) return interaction.reply({ content: '❌ Only the owner can decide on the block.', flags: MessageFlags.Ephemeral }).catch(() => {});
             try {
                 const ticketId = cid.slice(cid.indexOf('_') + 1);
                 const t = await dbModels.Ticket.findById(ticketId).lean();
-                if (!t) return interaction.reply({ content: '⚠️ Nie znaleziono ticketu.', ephemeral: true });
+                if (!t) return interaction.reply({ content: '⚠️ Nie znaleziono ticketu.', flags: MessageFlags.Ephemeral });
                 if (isUnblock) {
                     await dbModels.User.updateOne({ username: t.username }, { $set: { accountBlocked: false, blockedUntil: null } });
                     await interaction.update({ content: `🔓 Account **${t.username}** has been unblocked by <@${interaction.user.id}>.`, components: [], allowedMentions: { parse: [] } }).catch(() => {});
@@ -400,7 +400,7 @@ module.exports = {
                 }
             } catch (err) {
                 console.error('[blokada] przycisk:', err.message);
-                if (!interaction.replied && !interaction.deferred) interaction.reply({ content: '❌ Something went wrong. Please try again.', ephemeral: true }).catch(() => {});
+                if (!interaction.replied && !interaction.deferred) interaction.reply({ content: '❌ Something went wrong. Please try again.', flags: MessageFlags.Ephemeral }).catch(() => {});
             }
         });
 
@@ -412,7 +412,7 @@ module.exports = {
             const isResolve = cid.startsWith('ticket_resolve_');
             const isRestore = cid.startsWith('ticket_restore_');
             if (!isResolve && !isRestore) return;
-            if (!canManageTickets(interaction)) return interaction.reply({ content: '❌ Only the staff can click this.', ephemeral: true }).catch(() => {});
+            if (!canManageTickets(interaction)) return interaction.reply({ content: '❌ Only the staff can click this.', flags: MessageFlags.Ephemeral }).catch(() => {});
             const ticketId = cid.slice('ticket_resolve_'.length);
             try {
                 if (isResolve) {
@@ -422,7 +422,7 @@ module.exports = {
                         { $set: { status: 'resolved', resolvedBy: interaction.user.id, resolvedAt: new Date(), deleteAt } },
                         { new: true }
                     );
-                    if (!t) return interaction.reply({ content: '⚠️ Ten ticket jest już rozwiązany.', ephemeral: true });
+                    if (!t) return interaction.reply({ content: '⚠️ Ten ticket jest już rozwiązany.', flags: MessageFlags.Ephemeral });
                     await interaction.update({ components: [] }).catch(() => {});
                     const row = new ActionRowBuilder().addComponents(
                         new ButtonBuilder().setCustomId(`ticket_restore_${t._id}`).setLabel('♻️ Reopen').setStyle(ButtonStyle.Secondary)
@@ -438,7 +438,7 @@ module.exports = {
                         { $set: { status: 'open', resolvedBy: '', resolvedAt: null, deleteAt: null } },
                         { new: true }
                     );
-                    if (!t) return interaction.reply({ content: '⚠️ Tego ticketu nie da się już przywrócić.', ephemeral: true });
+                    if (!t) return interaction.reply({ content: '⚠️ Tego ticketu nie da się już przywrócić.', flags: MessageFlags.Ephemeral });
                     await interaction.update({ content: `${interaction.message.content}\n♻️ Reopened by <@${interaction.user.id}>.`, components: [], allowedMentions: { parse: [] } }).catch(() => {});
                     await interaction.channel.send({
                         content: `♻️ Ticket reopened. This channel won't be deleted.`,
@@ -448,7 +448,7 @@ module.exports = {
                 }
             } catch (err) {
                 console.error('[tickety] przycisk:', err.message);
-                if (!interaction.replied && !interaction.deferred) interaction.reply({ content: '❌ Something went wrong. Please try again.', ephemeral: true }).catch(() => {});
+                if (!interaction.replied && !interaction.deferred) interaction.reply({ content: '❌ Something went wrong. Please try again.', flags: MessageFlags.Ephemeral }).catch(() => {});
             }
         });
 
@@ -482,7 +482,7 @@ module.exports = {
             if (interaction.isButton() && interaction.customId.startsWith('join_gw_')) {
                 const giveawayId = interaction.customId.replace('join_gw_', '');
                 if (!activeGiveaways.has(giveawayId)) {
-                    return interaction.reply({ content: "❌ This giveaway has already ended.", ephemeral: true });
+                    return interaction.reply({ content: "❌ This giveaway has already ended.", flags: MessageFlags.Ephemeral });
                 }
 
                 const modal = new ModalBuilder().setCustomId(`modal_gw_${giveawayId}`).setTitle('Join the giveaway');
@@ -499,7 +499,7 @@ module.exports = {
             if (interaction.isButton() && interaction.customId.startsWith('payout_')) {
                 // Zabezpieczenie przed klikaniem przez graczy
                 if (!interaction.member.permissions.has('Administrator') && interaction.user.id !== ADMIN_DISCORD_ID) {
-                    return interaction.reply({ content: "❌ Brak uprawnień!", ephemeral: true });
+                    return interaction.reply({ content: "❌ Brak uprawnień!", flags: MessageFlags.Ephemeral });
                 }
 
                 const parts = interaction.customId.split('_');
@@ -517,9 +517,9 @@ module.exports = {
                     );
                 } catch (err) {
                     console.error('[wypłaty] discord (status):', err.message);
-                    return interaction.reply({ content: "Błąd bazy danych.", ephemeral: true }).catch(() => {});
+                    return interaction.reply({ content: "Błąd bazy danych.", flags: MessageFlags.Ephemeral }).catch(() => {});
                 }
-                if (!payout) return interaction.reply({ content: "⚠️ Ta wypłata została już przetworzona!", ephemeral: true });
+                if (!payout) return interaction.reply({ content: "⚠️ Ta wypłata została już przetworzona!", flags: MessageFlags.Ephemeral });
 
                 const embed = interaction.message.embeds[0];
 
@@ -531,7 +531,7 @@ module.exports = {
                     } catch (err) {
                         console.error('[wypłaty] discord (zwrot):', err.message);
                         await dbModels.Payout.updateOne({ _id: payoutId }, { $set: { status: 'Pending Manual', resolvedAt: null } }).catch(() => {});
-                        return interaction.reply({ content: "❌ Nie udało się zwrócić R$, więc wypłata wróciła do oczekujących. Spróbuj ponownie.", ephemeral: true }).catch(() => {});
+                        return interaction.reply({ content: "❌ Nie udało się zwrócić R$, więc wypłata wróciła do oczekujących. Spróbuj ponownie.", flags: MessageFlags.Ephemeral }).catch(() => {});
                     }
                     try { await interaction.update({ embeds: [{ ...embed.data, title: "❌ ODRZUCONE ZLECENIE", color: 0xff3333 }], components: [] }); } catch (e) {}
                     await notify(payout.username, 'payout_rejected', { points: payout.pointsWithdrawn, usd: payout.usdAmount });
@@ -560,7 +560,7 @@ module.exports = {
             // 2b. Pakiety: Done / Reject
             if (interaction.isButton() && interaction.customId.startsWith('bundle_')) {
                 if (!interaction.member.permissions.has('Administrator') && interaction.user.id !== ADMIN_DISCORD_ID) {
-                    return interaction.reply({ content: "❌ Brak uprawnień!", ephemeral: true });
+                    return interaction.reply({ content: "❌ Brak uprawnień!", flags: MessageFlags.Ephemeral });
                 }
 
                 const parts = interaction.customId.split('_');
@@ -578,9 +578,9 @@ module.exports = {
                     );
                 } catch (err) {
                     console.error('[bundles] discord (status):', err.message);
-                    return interaction.reply({ content: "Błąd bazy danych.", ephemeral: true }).catch(() => {});
+                    return interaction.reply({ content: "Błąd bazy danych.", flags: MessageFlags.Ephemeral }).catch(() => {});
                 }
-                if (!bundle) return interaction.reply({ content: "⚠️ Ten pakiet został już przetworzony!", ephemeral: true });
+                if (!bundle) return interaction.reply({ content: "⚠️ Ten pakiet został już przetworzony!", flags: MessageFlags.Ephemeral });
 
                 const label = `${BUNDLE_CAT_LABELS[bundle.category] || bundle.category} – ${bundle.title}`;
                 const embed = interaction.message.embeds[0];
@@ -595,7 +595,7 @@ module.exports = {
                     } catch (err) {
                         console.error('[bundles] discord (zwrot):', err.message);
                         await dbModels.Bundle.updateOne({ _id: bundleId }, { $set: { status: 'paid' } }).catch(() => {});
-                        return interaction.reply({ content: "❌ Nie udało się zwrócić R$ — pakiet wrócił do statusu 'opłacony', spróbuj ponownie.", ephemeral: true }).catch(() => {});
+                        return interaction.reply({ content: "❌ Nie udało się zwrócić R$ — pakiet wrócił do statusu 'opłacony', spróbuj ponownie.", flags: MessageFlags.Ephemeral }).catch(() => {});
                     }
                     try { await interaction.update({ embeds: [{ ...embed.data, title: "❌ PAKIET ODRZUCONY (zwrot R$)", color: 0xff3333 }], components: [] }); } catch (e) {}
                     await notify(bundle.username, 'bundle_rejected', { category: bundle.category, title: bundle.title });
@@ -633,12 +633,12 @@ module.exports = {
                     const gwData = activeGiveaways.get(giveawayId);
                     if (gwData) {
                         if (gwData.participants.includes(nick)) {
-                            return interaction.reply({ content: "⚠️ Your username is already in the draw!", ephemeral: true });
+                            return interaction.reply({ content: "⚠️ Your username is already in the draw!", flags: MessageFlags.Ephemeral });
                         }
                         gwData.participants.push(nick);
-                        return interaction.reply({ content: "✅ You've joined the draw! Fingers crossed.", ephemeral: true });
+                        return interaction.reply({ content: "✅ You've joined the draw! Fingers crossed.", flags: MessageFlags.Ephemeral });
                     } else {
-                        return interaction.reply({ content: "❌ This giveaway has already ended.", ephemeral: true });
+                        return interaction.reply({ content: "❌ This giveaway has already ended.", flags: MessageFlags.Ephemeral });
                     }
                 }
 

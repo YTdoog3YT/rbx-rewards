@@ -7,7 +7,7 @@
 // Klucze i ID produktów są w zmiennych środowiskowych na Renderze (opis na dole pliku).
 const mongoose = require('mongoose');
 const crypto = require('crypto');
-const { ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
+const { ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags } = require('discord.js');
 
 const KANAL_MERCH_ZATWIERDZANIE = '1583765727997993071'; // tylko admini: zamówienia z przyciskami
 const KANAL_MERCH_PROOF = '1583766752230375424';         // publiczny: "xyz ordered a cap"
@@ -365,9 +365,9 @@ function isStaff(interaction) {
 async function handleButton(interaction, models) {
     const [, action, orderId] = interaction.customId.split('_');
     if (action !== 'approve' && action !== 'cancel') return;
-    if (!isStaff(interaction)) return interaction.reply({ content: '❌ Brak uprawnień!', ephemeral: true });
-    if (!mongoose.Types.ObjectId.isValid(orderId)) return interaction.reply({ content: 'Złe ID zamówienia.', ephemeral: true });
-    await interaction.deferReply({ ephemeral: true });
+    if (!isStaff(interaction)) return interaction.reply({ content: '❌ Brak uprawnień!', flags: MessageFlags.Ephemeral });
+    if (!mongoose.Types.ObjectId.isValid(orderId)) return interaction.reply({ content: 'Złe ID zamówienia.', flags: MessageFlags.Ephemeral });
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     const who = interaction.user.username;
     const embed = interaction.message.embeds[0];
     const editMsg = (title, color) => interaction.message.edit({ embeds: [{ ...embed.data, title, color }], components: [] }).catch(() => {});
@@ -475,7 +475,7 @@ function initDiscord(client, models) {
         catch (e) {
             console.error('[merch] przycisk:', e.message);
             const msg = '❌ Błąd: ' + e.message;
-            if (interaction.deferred || interaction.replied) interaction.editReply(msg).catch(() => {}); else interaction.reply({ content: msg, ephemeral: true }).catch(() => {});
+            if (interaction.deferred || interaction.replied) interaction.editReply(msg).catch(() => {}); else interaction.reply({ content: msg, flags: MessageFlags.Ephemeral }).catch(() => {});
         }
     });
     client.on('messageCreate', async message => {

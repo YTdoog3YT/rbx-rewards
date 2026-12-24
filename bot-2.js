@@ -2,7 +2,7 @@ require('dotenv').config();
 const { 
     Client, GatewayIntentBits, EmbedBuilder, ApplicationCommandOptionType,
     PermissionFlagsBits, ActionRowBuilder, ButtonBuilder, ButtonStyle,
-    ChannelType, StringSelectMenuBuilder, StringSelectMenuOptionBuilder
+    ChannelType, StringSelectMenuBuilder, StringSelectMenuOptionBuilder, MessageFlags
 } = require('discord.js');
 const mongoose = require('mongoose');
 const Parser = require('rss-parser');
@@ -265,11 +265,11 @@ client.on('interactionCreate', async interaction => {
             const member = await interaction.guild.members.fetch(userId).catch(() => null);
             const logChannel = await interaction.guild.channels.fetch(CHANNELS.MOD_LOGS).catch(() => null);
             
-            if (!member) return interaction.reply({ content: '❌ Ten gracz zdążył uciec z serwera!', ephemeral: true });
+            if (!member) return interaction.reply({ content: '❌ Ten gracz zdążył uciec z serwera!', flags: MessageFlags.Ephemeral });
 
             const logEmbed = new EmbedBuilder().setThumbnail(member.user.displayAvatarURL({ dynamic: true })).setTimestamp().setFooter({ text: `Sędzia: ${interaction.user.username}`, iconURL: interaction.user.displayAvatarURL() });
             
-            await interaction.reply({ content: `✅ Wyrok został wykonany. Kanały sądu znikną za 3 sekundy.`, ephemeral: true });
+            await interaction.reply({ content: `✅ Wyrok został wykonany. Kanały sądu znikną za 3 sekundy.`, flags: MessageFlags.Ephemeral });
 
             if (action === 'ban') {
                 const timeMs = parseTimeToMs(czas);
@@ -312,10 +312,10 @@ client.on('interactionCreate', async interaction => {
         try {
             await interaction.member.roles.add(toAdd);
             await interaction.member.roles.remove(toRemove);
-            await interaction.reply({ content: '✅ Role zaktualizowane pomyślnie!', ephemeral: true });
+            await interaction.reply({ content: '✅ Role zaktualizowane pomyślnie!', flags: MessageFlags.Ephemeral });
         } catch (err) {
             console.error('Błąd nadawania ról:', err);
-            await interaction.reply({ content: '❌ Wystąpił błąd. Upewnij się, że rola bota jest WYŻEJ na liście niż role, które próbujesz otrzymać!', ephemeral: true });
+            await interaction.reply({ content: '❌ Wystąpił błąd. Upewnij się, że rola bota jest WYŻEJ na liście niż role, które próbujesz otrzymać!', flags: MessageFlags.Ephemeral });
         }
         return;
     }
@@ -324,7 +324,7 @@ client.on('interactionCreate', async interaction => {
         if (interaction.customId === 'create_ticket') {
             const ticketName = `ticket-${interaction.user.username.toLowerCase().replace(/[^a-z0-9]/g, '')}`;
             const existingChannel = interaction.guild.channels.cache.find(c => c.name === ticketName);
-            if (existingChannel) return interaction.reply({ content: `❌ Masz już otwarty ticket: <#${existingChannel.id}>`, ephemeral: true });
+            if (existingChannel) return interaction.reply({ content: `❌ Masz już otwarty ticket: <#${existingChannel.id}>`, flags: MessageFlags.Ephemeral });
 
             const ticketChannel = await interaction.guild.channels.create({
                 name: ticketName,
@@ -337,20 +337,20 @@ client.on('interactionCreate', async interaction => {
                 ]
             });
 
-            await interaction.reply({ content: `✅ Twój ticket został utworzony: <#${ticketChannel.id}>`, ephemeral: true });
+            await interaction.reply({ content: `✅ Twój ticket został utworzony: <#${ticketChannel.id}>`, flags: MessageFlags.Ephemeral });
             const insideEmbed = new EmbedBuilder().setColor('#ffaa00').setTitle('🎫 Nowy Ticket').setDescription(`Witaj ${interaction.user}!\n\nOpisz swój problem, a administracja wkrótce Ci pomoże. Tylko Ty i administracja macie wgląd w ten kanał.`).setFooter({ text: 'Kliknięcie przycisku "Zamknij" bezpowrotnie skasuje ten kanał.' });
             const closeRow = new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('close_ticket').setLabel('🔒 Zamknij Ticket (Tylko Admin)').setStyle(ButtonStyle.Danger));
             await ticketChannel.send({ content: `@here`, embeds: [insideEmbed], components: [closeRow] });
         }
 
         if (interaction.customId === 'close_ticket') {
-            if (!interaction.member.permissions.has(PermissionFlagsBits.Administrator)) return interaction.reply({ content: '❌ Tylko administracja może zamknąć ten ticket!', ephemeral: true });
+            if (!interaction.member.permissions.has(PermissionFlagsBits.Administrator)) return interaction.reply({ content: '❌ Tylko administracja może zamknąć ten ticket!', flags: MessageFlags.Ephemeral });
             await interaction.reply('🔒 Zamykanie ticketa... Kanał zniknie za 3 sekundy.');
             setTimeout(() => { interaction.channel.delete().catch(err => console.error("Nie udało się skasować ticketa", err)); }, 3000);
         }
 
         if (interaction.customId.startsWith('court_')) {
-            if (!interaction.member.permissions.has(PermissionFlagsBits.Administrator)) return interaction.reply({ content: '❌ Tylko sędzia może wydawać wyroki!', ephemeral: true });
+            if (!interaction.member.permissions.has(PermissionFlagsBits.Administrator)) return interaction.reply({ content: '❌ Tylko sędzia może wydawać wyroki!', flags: MessageFlags.Ephemeral });
             
             const action = interaction.customId.split('_')[1]; 
             const userId = interaction.customId.split('_')[2];
@@ -400,20 +400,20 @@ client.on('interactionCreate', async interaction => {
     if (!interaction.isChatInputCommand()) return; 
 
     if (interaction.commandName !== 'reklama' && interaction.channelId !== CHANNELS.ADMIN_CMDS) {
-        return interaction.reply({ content: `🚫 Komendy tylko na <#${CHANNELS.ADMIN_CMDS}>!`, ephemeral: true });
+        return interaction.reply({ content: `🚫 Komendy tylko na <#${CHANNELS.ADMIN_CMDS}>!`, flags: MessageFlags.Ephemeral });
     }
     
     if (!interaction.member.permissions.has(PermissionFlagsBits.Administrator)) {
-        return interaction.reply({ content: '❌ Brak uprawnień!', ephemeral: true });
+        return interaction.reply({ content: '❌ Brak uprawnień!', flags: MessageFlags.Ephemeral });
     }
 
     const command = interaction.commandName;
 
     if (command === 'reklama') {
         const adsChannel = interaction.guild.channels.cache.get(CHANNELS.ADS);
-        if (!adsChannel) return interaction.reply({ content: '❌ Nie znaleziono kanału reklamowego!', ephemeral: true });
+        if (!adsChannel) return interaction.reply({ content: '❌ Nie znaleziono kanału reklamowego!', flags: MessageFlags.Ephemeral });
 
-        await interaction.reply({ content: `✅ Wysłano ghost pinga na kanał <#${CHANNELS.ADS}>!`, ephemeral: true });
+        await interaction.reply({ content: `✅ Wysłano ghost pinga na kanał <#${CHANNELS.ADS}>!`, flags: MessageFlags.Ephemeral });
         
         const pingMsg = await adsChannel.send('@everyone');
         setTimeout(() => pingMsg.delete().catch(() => {}), 1000);
@@ -446,8 +446,8 @@ client.on('interactionCreate', async interaction => {
         const targetMember = interaction.options.getMember('uzytkownik');
         const reason = interaction.options.getString('powod') || 'Brak powodu';
         
-        if (!targetMember) return interaction.reply({ content: '❌ Nie znalazłem użytkownika.', ephemeral: true });
-        if (!targetMember.manageable) return interaction.reply({ content: '❌ Ten użytkownik ma zbyt wysoką rolę (immunitet)!', ephemeral: true });
+        if (!targetMember) return interaction.reply({ content: '❌ Nie znalazłem użytkownika.', flags: MessageFlags.Ephemeral });
+        if (!targetMember.manageable) return interaction.reply({ content: '❌ Ten użytkownik ma zbyt wysoką rolę (immunitet)!', flags: MessageFlags.Ephemeral });
 
         const cleanUsername = targetMember.user.username.toLowerCase().replace(/[^a-z0-9]/g, '');
 
@@ -477,7 +477,7 @@ client.on('interactionCreate', async interaction => {
         await textChannel.setTopic(`voice:${voiceChannel.id}|user:${targetMember.id}|roles:${savedRoles.join(',')}`);
         await targetMember.roles.remove(savedRoles).catch(() => {});
 
-        await interaction.reply({ content: `✅ Sąd został otwarty: <#${textChannel.id}>`, ephemeral: true });
+        await interaction.reply({ content: `✅ Sąd został otwarty: <#${textChannel.id}>`, flags: MessageFlags.Ephemeral });
 
         const courtEmbed = new EmbedBuilder()
             .setColor('#2b2d31')
@@ -498,11 +498,11 @@ client.on('interactionCreate', async interaction => {
     if (command === 'głosowanie') {
         const tresc = interaction.options?.getString('tresc') || "Brak treści.";
         const voteChannel = interaction.guild.channels.cache.get(CHANNELS.VOTING);
-        if (!voteChannel) return interaction.reply({ content: '❌ Nie znaleziono kanału do głosowań!', ephemeral: true });
+        if (!voteChannel) return interaction.reply({ content: '❌ Nie znaleziono kanału do głosowań!', flags: MessageFlags.Ephemeral });
 
         const voteEmbed = new EmbedBuilder().setColor('#ffd700').setTitle('📊 Nowe Głosowanie!').setDescription(`**${tresc}**`).setFooter({ text: `Autor: ${interaction.user.username}`, iconURL: interaction.user.displayAvatarURL() }).setTimestamp();
 
-        await interaction.reply({ content: '✅ Głosowanie zostało wystawione na odpowiednim kanale.', ephemeral: true });
+        await interaction.reply({ content: '✅ Głosowanie zostało wystawione na odpowiednim kanale.', flags: MessageFlags.Ephemeral });
         const msg = await voteChannel.send({ content: '@everyone', embeds: [voteEmbed] });
         await msg.react('✅');
         await msg.react('❌');
@@ -514,8 +514,8 @@ client.on('interactionCreate', async interaction => {
     const timeString = interaction.options?.getString('czas');
     const logChannel = await interaction.guild.channels.fetch(CHANNELS.MOD_LOGS).catch(() => null);
 
-    if (!targetMember) return interaction.reply({ content: '❌ Nie znalazłem użytkownika.', ephemeral: true });
-    if (!targetMember.manageable || !targetMember.bannable) return interaction.reply({ content: '❌ Ten użytkownik ma zbyt wysoką rolę!', ephemeral: true });
+    if (!targetMember) return interaction.reply({ content: '❌ Nie znalazłem użytkownika.', flags: MessageFlags.Ephemeral });
+    if (!targetMember.manageable || !targetMember.bannable) return interaction.reply({ content: '❌ Ten użytkownik ma zbyt wysoką rolę!', flags: MessageFlags.Ephemeral });
 
     const logEmbed = new EmbedBuilder().setThumbnail(targetMember.user.displayAvatarURL({ dynamic: true })).setTimestamp().setFooter({ text: `Przez: ${interaction.user.username}`, iconURL: interaction.user.displayAvatarURL() });
 
@@ -525,21 +525,21 @@ client.on('interactionCreate', async interaction => {
             await targetMember.ban({ reason });
             logEmbed.setColor('#000000').setTitle('🔨 ZBANOWANO GRACZA').setDescription(`**Gracz:** ${targetMember}\n**Powód:** ${reason}\n**Czas:** ${timeString || 'Zawsze'}`);
             if (timeMs) setTimeout(async () => { await interaction.guild.members.unban(targetMember.id).catch(() => {}); }, timeMs);
-            await interaction.reply({ content: `✅ **${targetMember.user.username}** dostał bana.`, ephemeral: true });
+            await interaction.reply({ content: `✅ **${targetMember.user.username}** dostał bana.`, flags: MessageFlags.Ephemeral });
             if (logChannel) logChannel.send({ embeds: [logEmbed] });
         }
         if (command === 'kick') {
             await targetMember.kick(reason);
             logEmbed.setColor('#ff9900').setTitle('👢 WYRZUCONO GRACZA').setDescription(`**Gracz:** ${targetMember}\n**Powód:** ${reason}`);
-            await interaction.reply({ content: `✅ **${targetMember.user.username}** wyrzucony.`, ephemeral: true });
+            await interaction.reply({ content: `✅ **${targetMember.user.username}** wyrzucony.`, flags: MessageFlags.Ephemeral });
             if (logChannel) logChannel.send({ embeds: [logEmbed] });
         }
         if (command === 'mute') {
             const timeMs = parseTimeToMs(timeString);
-            if (!timeMs) return interaction.reply({ content: '❌ Podaj poprawny czas wyciszenia!', ephemeral: true });
+            if (!timeMs) return interaction.reply({ content: '❌ Podaj poprawny czas wyciszenia!', flags: MessageFlags.Ephemeral });
             await targetMember.timeout(timeMs, reason);
             logEmbed.setColor('#00bfff').setTitle('🔇 WYCISZONO GRACZA').setDescription(`**Gracz:** ${targetMember}\n**Powód:** ${reason}\n**Czas:** ${timeString}`);
-            await interaction.reply({ content: `✅ **${targetMember.user.username}** wyciszony na ${timeString}.`, ephemeral: true });
+            await interaction.reply({ content: `✅ **${targetMember.user.username}** wyciszony na ${timeString}.`, flags: MessageFlags.Ephemeral });
             if (logChannel) logChannel.send({ embeds: [logEmbed] });
         }
     } catch (error) {}

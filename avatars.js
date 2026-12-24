@@ -4,7 +4,7 @@
 // (wyskakujące okienko + historia pod dzwonkiem). Zdjęcia są małe (256x256, zmniejszane w przeglądarce) i trzymane w MongoDB,
 // więc nie znikają po deployu na Renderze.
 const mongoose = require('mongoose');
-const { ActionRowBuilder, ButtonBuilder, ButtonStyle, AttachmentBuilder } = require('discord.js');
+const { ActionRowBuilder, ButtonBuilder, ButtonStyle, AttachmentBuilder, MessageFlags } = require('discord.js');
 const { notify } = require('./notifications');
 
 const AVATAR_CHANNEL_ID = '1585598133394608303';   // kanał na prośby o profilowe
@@ -180,7 +180,7 @@ function registerAvatarRoutes(app, { User, findUserCI }) {
 // przyciski na Discordzie: avatar_ok_<id> / avatar_no_<id>
 async function handleButton(interaction) {
     const isAdmin = (interaction.member && interaction.member.permissions && interaction.member.permissions.has('Administrator')) || interaction.user.id === ADMIN_DISCORD_ID;
-    if (!isAdmin) return interaction.reply({ content: '❌ Brak uprawnień!', ephemeral: true });
+    if (!isAdmin) return interaction.reply({ content: '❌ Brak uprawnień!', flags: MessageFlags.Ephemeral });
     const [, action, id] = interaction.customId.split('_');
     if (action !== 'ok' && action !== 'no') return;
     const approve = action === 'ok';
@@ -190,7 +190,7 @@ async function handleButton(interaction) {
         { $set: { status: approve ? 'approved' : 'rejected', decidedAt: new Date(), decidedBy: interaction.user.username } },
         { new: true }
     );
-    if (!reqDoc) return interaction.reply({ content: '⚠️ To zdjęcie zostało już sprawdzone albo zastąpione nowszym.', ephemeral: true });
+    if (!reqDoc) return interaction.reply({ content: '⚠️ To zdjęcie zostało już sprawdzone albo zastąpione nowszym.', flags: MessageFlags.Ephemeral });
 
     if (approve) {
         await Avatar.findOneAndUpdate(
@@ -219,7 +219,7 @@ function initDiscord(client) {
         catch (e) {
             console.error('[profilowe] przycisk:', e.message);
             const msg = '❌ Błąd: ' + e.message;
-            if (interaction.deferred || interaction.replied) interaction.editReply(msg).catch(() => {}); else interaction.reply({ content: msg, ephemeral: true }).catch(() => {});
+            if (interaction.deferred || interaction.replied) interaction.editReply(msg).catch(() => {}); else interaction.reply({ content: msg, flags: MessageFlags.Ephemeral }).catch(() => {});
         }
     });
 }
