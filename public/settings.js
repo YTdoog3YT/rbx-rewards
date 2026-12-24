@@ -159,6 +159,9 @@
         document.documentElement.classList.toggle('theme-light', light);
         if (light && !lightOn) { lightOn = true; themeTree(document.documentElement); startObserver(); if (observer) observer.takeRecords(); }
         else if (!light && lightOn) { lightOn = false; busy(); [...touched].forEach(restoreEl); if (observer) observer.takeRecords(); }
+        // tło pod całą stroną = kolor tła body (żeby na dole nie było innego pasa)
+        if (light && document.body) document.documentElement.style.setProperty('background-color', getComputedStyle(document.body).backgroundColor, 'important');
+        else document.documentElement.style.removeProperty('background-color');
         document.documentElement.classList.remove('theme-pending');
         document.querySelectorAll('.set-theme-btn').forEach(b => b.classList.toggle('active', b.dataset.theme === (light ? 'light' : 'dark')));
     }
@@ -179,6 +182,9 @@
     const css = document.createElement('style');
     css.textContent = `
         html.thm-busy *, html.thm-busy *::before, html.thm-busy *::after { transition: none !important; }
+        /* akcenty w trybie jasnym: zielona i złota poświata u góry + delikatna siatka kropek (jak w ciemnym) */
+        html.theme-light body { background-image: radial-gradient(900px 560px at 10% -10%, rgba(0, 200, 100, 0.22), transparent 62%), radial-gradient(800px 500px at 96% 4%, rgba(255, 170, 0, 0.16), transparent 60%) !important; background-repeat: no-repeat !important; background-attachment: fixed !important; }
+        html.theme-light body::before { background-image: radial-gradient(rgba(20, 30, 40, 0.13) 1px, transparent 1.3px) !important; }
         .set-box { padding: 0; overflow: hidden; }
         .set-section { border-bottom: 1px solid #2a2e39; }
         .set-section:last-child { border-bottom: none; }
