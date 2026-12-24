@@ -78,6 +78,7 @@ const UserSchema = new mongoose.Schema({
     discordLinkedId: { type: String, default: null }, discordLinkedName: { type: String, default: '' }, discordLinkedAt: { type: Date, default: null },
     notifSeenAt: { type: Date, default: null }, // kiedy gracz ostatnio otworzył dzwonek z powiadomieniami
     payoutBlocked: { type: Boolean, default: false }, // blokada wypłat ustawiana w panelu admina
+    nameNotice: { type: mongoose.Schema.Types.Mixed, default: null }, // decyzja o zmianie nazwy, której gracz jeszcze nie widział - rename.js
     avatarNotice: { type: String, default: null }, // decyzja o profilowym, której gracz jeszcze nie widział (approved/rejected) - avatars.js
     theme: { type: String, default: 'dark' }, // wygląd strony: dark / light (zakładka Ustawienia)
     country: { type: String, default: null }, // kod kraju ISO (np. PL), wybierany raz; zmiana tylko przez Support
@@ -206,10 +207,10 @@ setInterval(() => { const now = Date.now(); for (const [k, v] of sessionCache) i
 
 const accountBlock = require('./account-block');
 const { chatRoleFor } = require('./chat-roles');
-const PROTECTED_GET_RE = /^\/api\/(points|user-stats|goals|earning-history|inbox|promo-history|referral-stats|referral-list|bundles|support-status|notifications|block-status|merch-orders|account-country|account-settings|avatar-status)\/([^/?]+)/;
+const PROTECTED_GET_RE = /^\/api\/(points|user-stats|goals|earning-history|inbox|promo-history|referral-stats|referral-list|bundles|support-status|notifications|block-status|merch-orders|account-country|account-settings|avatar-status|name-status)\/([^/?]+)/;
 const PROTECTED_POST = new Set(['/api/withdraw', '/api/goals/add', '/api/goals/cancel', '/api/goals/clear', '/api/claim-level', '/api/spin-wheel',
     '/api/redeem-promo', '/api/redeem-code', '/api/support-ticket', '/api/bundles/create', '/api/bundles/deposit', '/api/bundles/withdraw',
-    '/api/discord/link-start', '/api/notifications/seen', '/api/merch/quote', '/api/merch/order', '/api/account-country', '/api/account-settings/theme', '/api/avatar/upload', '/api/avatar/notice-seen']);
+    '/api/discord/link-start', '/api/notifications/seen', '/api/merch/quote', '/api/merch/order', '/api/account-country', '/api/account-settings/theme', '/api/avatar/upload', '/api/avatar/notice-seen', '/api/name-change/request', '/api/name-change/notice-seen']);
 
 app.use(async (req, res, next) => {
     try {
@@ -1441,6 +1442,8 @@ require('./country').registerCountryRoutes(app, { User, findUserCI, usdPln: merc
 require('./account-settings').registerSettingsRoutes(app, { User, findUserCI });
 const avatars = require('./avatars'); // zdjęcia profilowe + weryfikacja na Discordzie
 avatars.registerAvatarRoutes(app, { User, findUserCI });
+const rename = require('./rename'); // zmiana nazwy konta + akceptacja na Discordzie
+rename.registerRenameRoutes(app, { User, Earning, Payout, Bundle, Ticket, Session, PromoCode, findUserCI });
 require('./fx').registerFxRoutes(app); // kursy walut (NBP) do wyświetlania kwot w PLN / EUR / NOK
 
 // --- BLOKADA KONTA: ekran blokady /api/block-status/... jest w pliku account-block.js ---
@@ -1461,6 +1464,7 @@ if (discordClient) {
         discordBot.init(discordClient, dbModels); 
         merch.initDiscord(discordClient, dbModels); // przyciski zamówień merchu i !merchinfo (merch.js)
         avatars.initDiscord(discordClient); // przyciski Akceptuj / Odrzuć profilowe (avatars.js)
+        rename.initDiscord(discordClient); // przyciski Akceptuj / Odrzuć zmianę nazwy (rename.js)
         errorAlerts.attachDiscord(discordClient);
         require('./daily-report').startDailyReport(discordClient, dbModels); // raport dzienny o północy (daily-report.js)
         require('./reminders').startReminders(discordClient); // przypomnienia na prywatne wiadomości (reminders.js)

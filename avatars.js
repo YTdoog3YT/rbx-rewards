@@ -10,7 +10,6 @@ const { notify } = require('./notifications');
 const AVATAR_CHANNEL_ID = '1585598133394608303';   // kanał na prośby o profilowe
 const ADMIN_DISCORD_ID = '398911896893521921';
 const MAX_BYTES = 80 * 1024;                        // max rozmiar jednego zdjęcia po zmniejszeniu
-const MAX_REQUESTS_PER_DAY = 10;                    // ochrona przed spamem prośbami
 const MIMES = { jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
 
 const keyOf = u => String(u || '').trim().toLowerCase();
@@ -107,15 +106,9 @@ function registerAvatarRoutes(app, { User, findUserCI }) {
             if (!kind) return res.status(400).json({ error: 'Nieprawidłowy plik. Dozwolone są zdjęcia JPG, PNG lub WEBP.', code: 'BAD_FILE' });
 
             const userKey = keyOf(user.username);
-            const today = await AvatarRequest.countDocuments({ userKey, createdAt: { $gt: new Date(Date.now() - 24 * 3600 * 1000) } });
-            if (today >= MAX_REQUESTS_PER_DAY) return res.status(429).json({ error: 'Za dużo zmian zdjęcia dzisiaj. Spróbuj jutro.', code: 'LIMIT' });
 
-            // poprzednia oczekująca prośba zostaje zastąpiona nową
-            const old = await AvatarRequest.find({ userKey, status: 'pending' });
-            for (const o of old) {
-                await AvatarRequest.updateOne({ _id: o._id, status: 'pending' }, { $set: { status: 'replaced', decidedAt: new Date() } });
-                editRequestMessage(o, '⏭️ ZASTĄPIONE NOWSZYM ZDJĘCIEM', 0x777777);
-            }
+            // jedna prośba naraz: dopóki admin nie zdecyduje, nowego zdjęcia nie da się wysłać (koniec ze spamem)
+            if (await AvatarRequest.exists({ userKey, status: 'pending' })) return res.status(409).json({ error: 'Twoje poprzednie zdjęcie jeszcze czeka na weryfikację.', code: 'PENDING' });
 
             const reqDoc = await new AvatarRequest({ userKey, username: user.username, data: buf, mime: MIMES[kind] }).save();
             try { await sendRequestToDiscord(reqDoc, user); }

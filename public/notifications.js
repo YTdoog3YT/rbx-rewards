@@ -6,21 +6,21 @@
         en: { title: 'Notifications', empty: 'No notifications yet', bell: 'Notifications',
             ticket_reply: 'You got a new message in ticket #{n}', announcement: 'A new announcement has been posted',
             payout_done: 'Payout completed: {r} R$ = ${usd} USD', payout_rejected: 'Payout rejected: {r} R$ = ${usd} USD (R$ returned to your balance)',
-            bundle_done: 'Bundle delivered: {t}', bundle_rejected: 'Bundle rejected: {t} (R$ returned to your balance)', avatar_approved: 'Your profile picture has been accepted', avatar_rejected: 'Your profile picture has been rejected' },
+            bundle_done: 'Bundle delivered: {t}', bundle_rejected: 'Bundle rejected: {t} (R$ returned to your balance)', avatar_approved: 'Your profile picture has been accepted', avatar_rejected: 'Your profile picture has been rejected', name_approved: 'Your account name has been changed to {name}', name_rejected: 'Your request to change your name to {name} has been rejected' },
         pl: { title: 'Powiadomienia', empty: 'Brak powiadomień', bell: 'Powiadomienia',
             ticket_reply: 'Dostałeś/aś nową wiadomość w tickecie #{n}', announcement: 'Zostało dodane nowe ogłoszenie',
             payout_done: 'Zrealizowano wypłatę: {r} R$ = {usd} USD', payout_rejected: 'Odrzucono wypłatę: {r} R$ = {usd} USD (R$ wróciły na konto)',
-            bundle_done: 'Zrealizowano pakiet {t}', bundle_rejected: 'Odrzucono pakiet {t} (R$ wróciły na konto)', avatar_approved: 'Twoje zdjęcie profilowe zostało zaakceptowane', avatar_rejected: 'Twoje zdjęcie profilowe zostało odrzucone' },
+            bundle_done: 'Zrealizowano pakiet {t}', bundle_rejected: 'Odrzucono pakiet {t} (R$ wróciły na konto)', avatar_approved: 'Twoje zdjęcie profilowe zostało zaakceptowane', avatar_rejected: 'Twoje zdjęcie profilowe zostało odrzucone', name_approved: 'Twoja nazwa konta została zmieniona na {name}', name_rejected: 'Prośba o zmianę nazwy na {name} została odrzucona' },
         de: { title: 'Benachrichtigungen', empty: 'Noch keine Benachrichtigungen', bell: 'Benachrichtigungen',
             ticket_reply: 'Du hast eine neue Nachricht in Ticket #{n}', announcement: 'Eine neue Ankündigung wurde veröffentlicht',
             payout_done: 'Auszahlung abgeschlossen: {r} R$ = {usd} USD', payout_rejected: 'Auszahlung abgelehnt: {r} R$ = {usd} USD (R$ wurden zurückgebucht)',
-            bundle_done: 'Paket geliefert: {t}', bundle_rejected: 'Paket abgelehnt: {t} (R$ wurden zurückgebucht)', avatar_approved: 'Dein Profilbild wurde angenommen', avatar_rejected: 'Dein Profilbild wurde abgelehnt' },
+            bundle_done: 'Paket geliefert: {t}', bundle_rejected: 'Paket abgelehnt: {t} (R$ wurden zurückgebucht)', avatar_approved: 'Dein Profilbild wurde angenommen', avatar_rejected: 'Dein Profilbild wurde abgelehnt', name_approved: 'Dein Kontoname wurde in {name} geändert', name_rejected: 'Deine Anfrage, den Namen in {name} zu ändern, wurde abgelehnt' },
         ru: { title: 'Уведомления', empty: 'Уведомлений пока нет', bell: 'Уведомления',
             ticket_reply: 'Новое сообщение в тикете #{n}', announcement: 'Опубликовано новое объявление',
             payout_done: 'Выплата выполнена: {r} R$ = {usd} USD', payout_rejected: 'Выплата отклонена: {r} R$ = {usd} USD (R$ возвращены на баланс)',
-            bundle_done: 'Пакет выдан: {t}', bundle_rejected: 'Пакет отклонён: {t} (R$ возвращены на баланс)', avatar_approved: 'Ваше фото профиля принято', avatar_rejected: 'Ваше фото профиля отклонено' }
+            bundle_done: 'Пакет выдан: {t}', bundle_rejected: 'Пакет отклонён: {t} (R$ возвращены на баланс)', avatar_approved: 'Ваше фото профиля принято', avatar_rejected: 'Ваше фото профиля отклонено', name_approved: 'Имя вашего аккаунта изменено на {name}', name_rejected: 'Запрос на смену имени на {name} отклонён' }
     };
-    const ICON = { ticket_reply: '💬', announcement: '📢', payout_done: '💸', payout_rejected: '❌', bundle_done: '📦', bundle_rejected: '❌', avatar_approved: '🖼️', avatar_rejected: '🚫' };
+    const ICON = { ticket_reply: '💬', announcement: '📢', payout_done: '💸', payout_rejected: '❌', bundle_done: '📦', bundle_rejected: '❌', avatar_approved: '🖼️', avatar_rejected: '🚫', name_approved: '🔤', name_rejected: '🚫' };
     const LOCALES = { en: 'en-GB', pl: 'pl-PL', de: 'de-DE', ru: 'ru-RU' };
     const CAT = { robux: 'Robux', wt: 'War Thunder', ss: 'Star Stable' };
     const POLL_MS = 60 * 1000;
@@ -44,7 +44,8 @@
             .replace('{n}', String(parseInt(d.number, 10) || 0).padStart(4, '0'))
             .replace('{r}', money(d.points))
             .replace('{usd}', money(d.usd))
-            .replace('{t}', bundleName(d));
+            .replace('{t}', bundleName(d))
+            .replace('{name}', String(d.newName || ''));
     }
 
     let state = { items: [], unread: 0, seenAt: null, openSeenAt: null };
