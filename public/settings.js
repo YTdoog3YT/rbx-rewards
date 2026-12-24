@@ -66,12 +66,24 @@
         const c = v => Math.round(v * 255);
         return a < 1 ? `rgba(${c(r)}, ${c(g)}, ${c(b)}, ${a})` : `rgb(${c(r)}, ${c(g)}, ${c(b)})`;
     }
-    // ciemne, szare tła i ramki -> jasne
+    // ciemne, szare tła -> jasne. Tło strony i pola wpisywania = jasnoszare, karty i panele = białe,
+    // jaśniejsze elementy z ciemnego (hover, wyróżnienia) = lekko szare, żeby było widać różnicę
+    function bgLight(l) {
+        if (l <= 0.12) return 0.935 + Math.max(0, l - 0.06);
+        return Math.max(0.82, 0.995 - (l - 0.12) * 0.9);
+    }
     function mapDark(str, minAlpha) {
         const c = parseColor(str); if (!c || c.a < minAlpha) return null;
         const { h, s, l } = toHsl(c);
         if (s > 0.35 || l > 0.45) return null;
-        return fromHsl(h, s, Math.min(0.98, 0.97 - l * 0.75), c.a);
+        return fromHsl(h, Math.min(s, 0.25), bgLight(l), c.a);
+    }
+    // ramki: delikatne, jasnoszare
+    function mapBorder(str) {
+        const c = parseColor(str); if (!c || c.a < 0.2) return null;
+        const { h, s, l } = toHsl(c);
+        if (s > 0.35 || l > 0.45) return null;
+        return fromHsl(h, Math.min(s, 0.2), Math.min(0.9, 0.93 - l * 0.4), c.a);
     }
     // jasny tekst -> ciemny; jasne kolorowe teksty (np. zielony) -> ciemniejsze, żeby były czytelne na jasnym tle
     function mapText(str) {
@@ -108,7 +120,7 @@
             const out = bi.replace(/rgba?\([^)]*\)/g, m => { const n = mapDark(m, 0.3); if (n) { changed = true; return n; } return m; });
             if (changed) setProp(el, 'background-image', out);
         }
-        for (const p of PROPS_BORDER) { if (parseFloat(cs.getPropertyValue(p.replace('-color', '-width'))) > 0) { const n = mapDark(cs.getPropertyValue(p), 0.2); if (n) setProp(el, p, n); } }
+        for (const p of PROPS_BORDER) { if (parseFloat(cs.getPropertyValue(p.replace('-color', '-width'))) > 0) { const n = mapBorder(cs.getPropertyValue(p)); if (n) setProp(el, p, n); } }
         if (!ownBgAccent) { const nt = mapText(cs.color); if (nt) setProp(el, 'color', nt); }
     }
     // na czas przeliczania wyłączamy animacje kolorów (transition), inaczej łapiemy kolor w połowie animacji
@@ -182,9 +194,24 @@
     const css = document.createElement('style');
     css.textContent = `
         html.thm-busy *, html.thm-busy *::before, html.thm-busy *::after { transition: none !important; }
-        /* akcenty w trybie jasnym: zielona i złota poświata u góry + delikatna siatka kropek (jak w ciemnym) */
-        html.theme-light body { background-image: radial-gradient(900px 560px at 10% -10%, rgba(0, 200, 100, 0.22), transparent 62%), radial-gradient(800px 500px at 96% 4%, rgba(255, 170, 0, 0.16), transparent 60%) !important; background-repeat: no-repeat !important; background-attachment: fixed !important; }
-        html.theme-light body::before { background-image: radial-gradient(rgba(20, 30, 40, 0.13) 1px, transparent 1.3px) !important; }
+        /* ===== TRYB JASNY: tło z poświatą, białe karty z cieniem, zielone akcenty ===== */
+        html.theme-light, html.theme-light body { background-image:
+            radial-gradient(1000px 620px at 8% -12%, rgba(0, 200, 100, 0.30), transparent 62%),
+            radial-gradient(850px 520px at 98% 0%, rgba(255, 170, 0, 0.22), transparent 60%),
+            radial-gradient(900px 600px at 70% 115%, rgba(0, 200, 120, 0.16), transparent 60%),
+            radial-gradient(700px 500px at -5% 85%, rgba(88, 101, 242, 0.10), transparent 60%) !important;
+            background-repeat: no-repeat !important; background-attachment: fixed !important; }
+        html.theme-light body::before { background-image: radial-gradient(rgba(20, 30, 40, 0.16) 1px, transparent 1.3px) !important; }
+        html.theme-light .content-box, html.theme-light header, html.theme-light .side-nav, html.theme-light .dash-card,
+        html.theme-light .bundle-cat-card, html.theme-light .offer-card, html.theme-light .partner-card, html.theme-light .social-task-card,
+        html.theme-light .step-card, html.theme-light .wheel-stat-box, html.theme-light .wheel-timer-box, html.theme-light .bundle-offer {
+            box-shadow: 0 1px 2px rgba(16, 24, 40, 0.06), 0 10px 28px rgba(16, 24, 40, 0.08) !important; }
+        html.theme-light .content-box .content-box, html.theme-light .content-box .dash-card { box-shadow: 0 1px 2px rgba(16, 24, 40, 0.05) !important; }
+        html.theme-light header, html.theme-light .side-nav { border-top: 3px solid #00c853 !important; }
+        html.theme-light .bundle-cat-card:hover, html.theme-light .offer-card:hover, html.theme-light .partner-card:hover, html.theme-light .social-task-card:hover, html.theme-light .bundle-offer:hover {
+            box-shadow: 0 2px 4px rgba(16, 24, 40, 0.06), 0 16px 36px rgba(0, 160, 80, 0.16) !important; }
+        html.theme-light .nav-item.active { background-image: linear-gradient(135deg, #00e676, #00c853) !important; box-shadow: 0 6px 18px rgba(0, 200, 100, 0.35) !important; }
+        html.theme-light .section-title { text-shadow: 0 1px 0 rgba(255, 255, 255, 0.6); }
         .set-box { padding: 0; overflow: hidden; }
         .set-section { border-bottom: 1px solid #2a2e39; }
         .set-section:last-child { border-bottom: none; }
