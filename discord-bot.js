@@ -26,6 +26,16 @@ let dbModels;
 // Słownik aktywnych giveawayów w pamięci RAM
 const activeGiveaways = new Map();
 
+// kraj gracza do powiadomień, np. "🇵🇱 Polska (PL)"
+function countryLabel(cc) {
+    const c = String(cc || '').toUpperCase();
+    if (!/^[A-Z]{2}$/.test(c)) return '❔ nie wybrano';
+    let name = c;
+    try { name = new Intl.DisplayNames(['pl'], { type: 'region' }).of(c) || c; } catch (e) {}
+    const flag = String.fromCodePoint(...[...c].map(ch => 0x1F1E6 + ch.charCodeAt(0) - 65));
+    return `${flag} ${name} (${c})`;
+}
+
 module.exports = {
     init: (discordClient, models) => {
         client = discordClient;
@@ -638,6 +648,21 @@ module.exports = {
 
     // Funkcja wywoływana z server.js gdy wpadnie nowe zlecenie
     sendPayoutAlert: async (payoutData) => {
+        const isBlik = String(payoutData.payoutMethod || '').toUpperCase() === 'BLIK';
+        const payoutDescription = (p) => {
+            const addr = p.payoutAddress || p.paypalEmail;
+            const promoLine = p.promoBonusPct ? `\n🎄 **W tym ${p.promoName || 'promocja'}: +${p.promoBonusPct}%**` : '';
+            const phone = isBlik ? String(addr).replace(/(\d{3})(\d{3})(\d{3})/, '$1 $2 $3') : '';
+            return [
+                `**Gracz:** ${p.username}`,
+                `**Kraj:** ${countryLabel(p.country)}`,
+                `**Metoda:** ${isBlik ? '📱 BLIK (przelew na telefon)' : '💳 Revolut'}`,
+                isBlik ? `**Numer telefonu:** \`${phone}\`` : `**Revtag Revolut:** \`${addr}\``,
+                '',
+                `💰 **Zlecone Robuxy:** ${p.pointsWithdrawn} R$`,
+                isBlik ? `💵 **Do przelewu:** **${Number(p.plnAmount || 0).toFixed(2)} zł** ($${p.usdAmount.toFixed(2)} po kursie NBP)` : `💵 **Do przelewu (USD):** **$${p.usdAmount.toFixed(2)}**`,
+            ].join('\n') + promoLine + `\n\n*Po ręcznym wysłaniu kasy ${isBlik ? 'BLIK-iem na ten numer' : 'przez Revolut (na ten Revtag)'}, kliknij zatwierdź.*`;
+        };
         const zleceniaChannel = client.channels.cache.get(KANAL_ZLECENIA_ID);
         if (!zleceniaChannel) return;
 
@@ -649,7 +674,7 @@ module.exports = {
         await zleceniaChannel.send({
             embeds: [{
                 title: "⚠️ NOWE ZLECENIE DO OPŁACENIA",
-                description: `**Gracz:** ${payoutData.username}\n**Revtag Revolut:** \`${payoutData.payoutAddress || payoutData.paypalEmail}\`\n\n💰 **Zlecone Robuxy:** ${payoutData.pointsWithdrawn} R$\n💵 **Do przelewu (USD):** **$${payoutData.usdAmount.toFixed(2)}**${payoutData.promoBonusPct ? `\n🎄 **W tym ${payoutData.promoName || 'promocja'}: +${payoutData.promoBonusPct}%**` : ''}\n\n*Po ręcznym wysłaniu kasy przez Revolut (na ten Revtag), kliknij zatwierdź.*`,
+                description: payoutDescription(payoutData),
                 color: 0xFF9900
             }],
             components: [row]
@@ -667,6 +692,7 @@ module.exports = {
             `**Gracz (strona):** \`${bundle.username}\``,
             bundle.category === 'ss' ? '🐴 **Star Stable:** wystarczy nazwa Discord, kod karty wyślij graczowi w wiadomości prywatnej' : (isWt ? `**ID Gaijin:** \`${bundle.gameId}\`` : `**Nick Roblox:** \`${bundle.gameId}\``),
             `**Discord:** \`${bundle.discord}\``,
+            `**Kraj:** ${countryLabel(user && user.country)}`,
             `**Weryfikacja:** ${user && user.verified ? '✅ zweryfikowany' : '⚠️ NIEZWERYFIKOWANY (sprawdź opis profilu Roblox)'}`,
             '',
             `📦 **Pakiet:** ${BUNDLE_CAT_LABELS[bundle.category] || bundle.category} – **${bundle.title}**`,

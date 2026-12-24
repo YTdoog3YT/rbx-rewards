@@ -17,16 +17,18 @@ const isValidCountry = v => COUNTRY_SET.has(cleanCountry(v));
 
 // metody wypłat w danym kraju (na razie Revolut wszędzie; później dojdą inne, np. dla Polski)
 const DEFAULT_PAYOUT_METHODS = ['revolut'];
-const PAYOUT_METHODS_BY_COUNTRY = {};
+const PAYOUT_METHODS_BY_COUNTRY = { PL: ['revolut', 'blik'] };
 const payoutMethodsFor = country => PAYOUT_METHODS_BY_COUNTRY[cleanCountry(country)] || DEFAULT_PAYOUT_METHODS;
 
-function registerCountryRoutes(app, { User, findUserCI }) {
+function registerCountryRoutes(app, { User, findUserCI, usdPln }) {
     // kraj zalogowanego gracza (adres chroniony sesją, server.js podmienia nick na zalogowanego)
     app.get('/api/account-country/:username', async (req, res) => {
         try {
             const user = await findUserCI(String(req.params.username || ''));
             if (!user) return res.status(404).json({ error: 'Brak użytkownika.' });
-            res.json({ country: user.country || null, payoutMethods: user.country ? payoutMethodsFor(user.country) : [] });
+            let rate = null;
+            if (user.country && payoutMethodsFor(user.country).includes('blik') && usdPln) { try { rate = (await usdPln()).rate || null; } catch (e) {} }
+            res.json({ country: user.country || null, payoutMethods: user.country ? payoutMethodsFor(user.country) : [], usdPln: rate });
         } catch (e) { console.error('[kraj] odczyt:', e.message); res.status(500).json({ error: 'Błąd serwera.' }); }
     });
 
@@ -44,4 +46,12 @@ function registerCountryRoutes(app, { User, findUserCI }) {
     });
 }
 
-module.exports = { COUNTRIES, isValidCountry, cleanCountry, payoutMethodsFor, registerCountryRoutes };
+// numer telefonu do BLIK-a (polski komórkowy, 9 cyfr; +48 / 48 na początku jest ucinane)
+function normalizeBlikPhone(v) {
+    let d = String(v || '').replace(/\D/g, '');
+    if (d.length === 11 && d.startsWith('48')) d = d.slice(2);
+    return /^[4-8]\d{8}$/.test(d) ? d : null;
+}
+const maskPhone = p => (p ? `${p.slice(0, 3)} *** ${p.slice(6)}` : '');
+
+module.exports = { COUNTRIES, isValidCountry, cleanCountry, payoutMethodsFor, registerCountryRoutes, normalizeBlikPhone, maskPhone };

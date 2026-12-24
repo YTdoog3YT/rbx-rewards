@@ -1032,7 +1032,7 @@
   <script>
 // ===================== SESJA: logowanie trzyma się 6 godzin, także po zamknięciu karty =====================
 (function () {
-    const SESSION_KEYS = ['rbx_token', 'rbx_username', 'rbx_points', 'rbx_linked_paypal'];
+    const SESSION_KEYS = ['rbx_token', 'rbx_username', 'rbx_points', 'rbx_linked_paypal', 'rbx_linked_blik'];
     const PREFIX = 'rbxs6_';
     const MAX_MS = 6 * 60 * 60 * 1000;
     const proto = Storage.prototype;
@@ -1225,13 +1225,14 @@ offerwallSection.innerHTML = `
                 <p id="paypalFirstTimeWarning" style="color: #ffb703; font-size: 0.85rem; display: none; margin-bottom: 10px; font-weight: bold; background: rgba(255, 183, 3, 0.1); padding: 10px; border-radius: 6px; border: 1px solid #ffb703;" data-lang="paypalWarningInfo">⚠️ Note: This Revtag will be permanently linked to your account for security. Double-check it (Revolut app: Profile → your @revtag).</p>
                 <p id="paypalLockWarning" style="color: #00e676; font-size: 0.85rem; display: none; margin-bottom: 10px; font-weight: bold;" data-lang="paypalLocked">🔒 Payout address is securely locked to this account.</p>
                 
+                <select id="payoutMethodSel" onchange="setupPayoutMethod(this.value)" style="display: none; margin-bottom: 10px;"></select>
                 <input type="text" id="paypalEmail" autocomplete="off" autocapitalize="none" maxlength="17" placeholder="Revtag (np. @twojrevtag)" style="margin-bottom: 10px; width: 100%; padding: 10px; border-radius: 6px; border: 1px solid #333; background: #0f1115; color: #fff; box-sizing: border-box;">
                 
                 <div class="withdraw-input-row" style="display: flex; gap: 10px; margin-bottom: 15px; align-items: stretch;">
                     <input type="number" id="withdrawPoints" placeholder="R$ Amount" oninput="calculateUSD()" step="0.01" style="flex: 1; min-width: 0; padding: 10px; border-radius: 6px; border: 1px solid #333; background: #0f1115; color: #fff; margin: 0; box-sizing: border-box;">
                     <button style="width: auto; flex: 0 0 auto; background: #333; color: #fff; border: 1px solid #444; border-radius: 6px; padding: 10px 20px; font-weight: bold; cursor: pointer; transition: 0.2s; height: 42px; box-sizing: border-box;" onmouseover="this.style.background='#444'" onmouseout="this.style.background='#333'" onclick="setMaxPoints()">MAX</button>
                 </div>
-                <p style="margin: 15px 0; font-size: 1.1rem;"><span data-lang="youWillReceive">You will receive:</span> <br><span id="usdResult" style="color: #00e676; font-weight: bold; font-size: 1.5rem;">$0.00</span></p>
+                <p style="margin: 15px 0; font-size: 1.1rem;"><span data-lang="youWillReceive">You will receive:</span> <br><span id="usdResult" style="color: #00e676; font-weight: bold; font-size: 1.5rem;">$0.00</span><br><span id="plnResult" style="color: #00e676; font-size: 1rem; display: none;"></span></p>
                 <button class="btn-action" style="width: 100%;" onclick="submitWithdraw()" data-lang="btnReqPayout">Request Payout</button>
                 <button style="background: transparent; color: #888; border: none; margin-top: 15px; cursor: pointer; width: 100%;" onclick="closeWithdrawModal()" data-lang="btnCancel">Cancel</button>
               </div>
@@ -1414,26 +1415,53 @@ function logoutUser() {
         const currentPoints = parseFloat(localStorage.getItem("rbx_points") || 0); const safePoints = Math.floor(currentPoints * 100) / 100;
         document.getElementById("modalCurrentPoints").innerText = safePoints.toFixed(2) + " R$";
         
-        const linkedAddress = localStorage.getItem("rbx_linked_paypal"); 
+        loadPayoutMethods();
+    }
+
+    // ---- metody wypłat zależne od kraju (Revolut wszędzie, BLIK np. w Polsce) ----
+    let payoutInfo = { methods: ['revolut'], usdPln: null };
+    let payoutMethod = 'revolut';
+    async function loadPayoutMethods() {
+        const sel = document.getElementById("payoutMethodSel");
+        try {
+            const r = await fetch('/api/account-country/' + encodeURIComponent(localStorage.getItem("rbx_username") || ''));
+            if (r.ok) { const d = await r.json(); if (d.payoutMethods && d.payoutMethods.length) payoutInfo = { methods: d.payoutMethods, usdPln: d.usdPln || null }; }
+        } catch (e) {}
+        const label = m => bt(m === 'blik' ? 'payMethodBlik' : 'payMethodRevolut');
+        sel.innerHTML = payoutInfo.methods.map(m => `<option value="${m}">${label(m)}</option>`).join('');
+        sel.style.display = payoutInfo.methods.length > 1 ? '' : 'none';
+        setupPayoutMethod(payoutInfo.methods.includes(payoutMethod) ? payoutMethod : payoutInfo.methods[0]);
+    }
+    function setupPayoutMethod(m) {
+        payoutMethod = m === 'blik' ? 'blik' : 'revolut';
+        const blik = payoutMethod === 'blik';
+        const sel = document.getElementById("payoutMethodSel"); if (sel) sel.value = payoutMethod;
+        const linkedAddress = localStorage.getItem(blik ? "rbx_linked_blik" : "rbx_linked_paypal");
         const addressInput = document.getElementById("paypalEmail");
-        const lockWarning = document.getElementById("paypalLockWarning"); 
+        const lockWarning = document.getElementById("paypalLockWarning");
         const firstTimeWarning = document.getElementById("paypalFirstTimeWarning");
-        
+        const setKey = (el, key) => { el.setAttribute('data-lang', key); el.innerText = bt(key); };
+        setKey(firstTimeWarning, blik ? 'blikWarningInfo' : 'paypalWarningInfo');
+        setKey(lockWarning, 'paypalLocked');
+        addressInput.placeholder = blik ? bt('phBlikPhone') : "Revtag (np. @twojrevtag)";
+        addressInput.maxLength = blik ? 15 : 17;
+        addressInput.inputMode = blik ? 'tel' : 'text';
         if (linkedAddress && linkedAddress !== "null" && linkedAddress !== "") {
-            addressInput.value = linkedAddress; 
-            addressInput.readOnly = true; 
-            addressInput.style.opacity = "0.5"; 
-            addressInput.style.cursor = "not-allowed"; 
-            lockWarning.style.display = "block"; 
+            addressInput.value = linkedAddress;
+            addressInput.readOnly = true;
+            addressInput.style.opacity = "0.5";
+            addressInput.style.cursor = "not-allowed";
+            lockWarning.style.display = "block";
             firstTimeWarning.style.display = "none";
-        } else { 
-            addressInput.value = ""; 
-            addressInput.readOnly = false; 
-            addressInput.style.opacity = "1"; 
-            addressInput.style.cursor = "text"; 
-            lockWarning.style.display = "none"; 
-            firstTimeWarning.style.display = "block"; 
+        } else {
+            addressInput.value = "";
+            addressInput.readOnly = false;
+            addressInput.style.opacity = "1";
+            addressInput.style.cursor = "text";
+            lockWarning.style.display = "none";
+            firstTimeWarning.style.display = "block";
         }
+        calculateUSD();
     }
 
     function setMaxPoints() {
@@ -1443,8 +1471,9 @@ function logoutUser() {
     
     function closeWithdrawModal() { 
         document.getElementById("withdrawModal").style.display = "none"; 
-        const linkedAddress = localStorage.getItem("rbx_linked_paypal"); const addressInput = document.getElementById("paypalEmail");
+        const linkedAddress = localStorage.getItem(payoutMethod === 'blik' ? "rbx_linked_blik" : "rbx_linked_paypal"); const addressInput = document.getElementById("paypalEmail");
         if (addressInput && (!linkedAddress || linkedAddress === "null" || linkedAddress === "")) { addressInput.value = ""; }
+        const pr = document.getElementById("plnResult"); if (pr) { pr.innerText = ""; pr.style.display = "none"; }
         const wp = document.getElementById("withdrawPoints"); if (wp) wp.value = ""; const ur = document.getElementById("usdResult"); if (ur) ur.innerText = "$0.00";
     }
     
@@ -1461,6 +1490,12 @@ function logoutUser() {
         const bonus = payoutPromo && payoutPromo.active ? (Number(payoutPromo.payoutBonus) || 0) : 0;
         const usdValue = points * 0.025 * (1 + bonus);
         document.getElementById("usdResult").innerText = "$" + usdValue.toFixed(2) + (bonus ? ` (${promoLabel(payoutPromo.name)} +${Math.round(bonus * 100)}%)` : '');
+        const pr = document.getElementById("plnResult");
+        if (pr) {
+            const showPln = typeof payoutMethod !== 'undefined' && payoutMethod === 'blik' && payoutInfo.usdPln;
+            pr.style.display = showPln ? '' : 'none';
+            pr.innerText = showPln ? '≈ ' + (Math.round(usdValue * payoutInfo.usdPln * 100) / 100).toFixed(2) + ' zł (BLIK)' : '';
+        }
     }
     
     async function submitWithdraw() {
@@ -1468,20 +1503,24 @@ function logoutUser() {
         const points = parseFloat(document.getElementById("withdrawPoints").value);
         const username = localStorage.getItem("rbx_username");
         
-        if (!address || (!document.getElementById("paypalEmail").readOnly && !/^@?[A-Za-z0-9]{3,16}$/.test(address))) return alert("❌ Nieprawidłowy Revtag. Ma 3–16 znaków: litery i cyfry (np. @twojrevtag).");
+        const blik = payoutMethod === 'blik';
+        const locked = document.getElementById("paypalEmail").readOnly;
+        if (blik) { if (!address || (!locked && !/^(\+?48)?[4-8]\d{8}$/.test(address.replace(/[\s-]/g, '')))) return alert("❌ " + bt('blikInvalidPhone')); }
+        else if (!address || (!locked && !/^@?[A-Za-z0-9]{3,16}$/.test(address))) return alert("❌ Nieprawidłowy Revtag. Ma 3–16 znaków: litery i cyfry (np. @twojrevtag).");
         if (!points || points <= 0) return alert("Nieprawidłowa kwota R$.");
         
         try {
-            const response = await fetch('/api/withdraw', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username, payoutMethod: 'Revolut', payoutAddress: address, useLinked: document.getElementById("paypalEmail").readOnly, points }) });
+            const response = await fetch('/api/withdraw', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username, payoutMethod: blik ? 'BLIK' : 'Revolut', payoutAddress: address, useLinked: locked, points }) });
             if (!response.ok) { const data = await response.json().catch(() => null); if (data && data.error) return alert("❌ " + data.error); alert("❌ Server Error!"); return; }
             const data = await response.json();
             if (data.error) alert("Error: " + data.error);
             else {
-                alert(`Sukces! Zlecono wypłatę: $${data.usd.toFixed(2)}${data.bonusPct ? ` (w tym bonus +${data.bonusPct}%)` : ''}.`);
+                alert(`Sukces! Zlecono wypłatę: ${blik && data.pln ? data.pln.toFixed(2) + ' zł' : '$' + data.usd.toFixed(2)}${data.bonusPct ? ` (w tym bonus +${data.bonusPct}%)` : ''}.`);
                 const safeNewBal = Math.floor(data.newBalance * 100) / 100; document.getElementById("userPoints").innerText = safeNewBal.toFixed(2);
                 const homeBigPointsEl = document.getElementById("homeBigPoints"); if(homeBigPointsEl) homeBigPointsEl.innerText = safeNewBal.toFixed(2) + " R$";
                 const homeBigUsdEl = document.getElementById("homeBigUsd"); const usdValue = safeNewBal * 0.025; if(homeBigUsdEl) homeBigUsdEl.innerText = "$" + usdValue.toFixed(2);
-                localStorage.setItem("rbx_points", data.newBalance); localStorage.setItem("rbx_linked_paypal", address.toLowerCase());
+                localStorage.setItem("rbx_points", data.newBalance);
+                if (blik) localStorage.setItem("rbx_linked_blik", data.linkedBlik || ""); else localStorage.setItem("rbx_linked_paypal", address.toLowerCase());
                 closeWithdrawModal(); fetchLatestPayouts(); 
             }
         } catch (error) { alert("Connection Error"); }
@@ -1618,7 +1657,7 @@ function updateReferredBy(name) {
         const homeBigPointsEl = document.getElementById("homeBigPoints"); if(homeBigPointsEl) homeBigPointsEl.innerText = safePoints.toFixed(2) + " R$";
         const homeBigUsdEl = document.getElementById("homeBigUsd"); const usdValue = safePoints * 0.025; if(homeBigUsdEl) homeBigUsdEl.innerText = "$" + usdValue.toFixed(2);
         
-        localStorage.setItem("rbx_points", pts); localStorage.setItem("rbx_linked_paypal", data.linkedPayPal || ""); updateVerifiedBadge(data.verified); updateReferredBy(data.referredBy);
+        localStorage.setItem("rbx_points", pts); localStorage.setItem("rbx_linked_paypal", data.linkedPayPal || ""); localStorage.setItem("rbx_linked_blik", data.linkedBlik || ""); updateVerifiedBadge(data.verified); updateReferredBy(data.referredBy);
 
         const statsRes = await fetch(`/api/user-stats/${savedUser}`);
         if(statsRes.ok) { userStats = await statsRes.json(); updateWheelUI(); if(document.getElementById('tab-levels').style.display !== 'none') renderLevelsUI(); }
@@ -1951,7 +1990,7 @@ async function saveUsername() {
 async function logoutUser() {
     try { await fetch('/api/auth/logout', { method: 'POST' }); } catch (e) {}
     window.sessionStorage.removeItem('rbx_token');
-    localStorage.removeItem("rbx_username"); localStorage.removeItem("rbx_points"); localStorage.removeItem("rbx_linked_paypal"); localStorage.removeItem("rbx_admin_token");
+    localStorage.removeItem("rbx_username"); localStorage.removeItem("rbx_points"); localStorage.removeItem("rbx_linked_paypal"); localStorage.removeItem("rbx_linked_blik"); localStorage.removeItem("rbx_admin_token");
     window.location.reload();
 }
 
@@ -1960,7 +1999,7 @@ function sessionExpired() {
     if (sessionExpiredBusy) return;
     sessionExpiredBusy = true;
     window.sessionStorage.removeItem('rbx_token');
-    localStorage.removeItem('rbx_username'); localStorage.removeItem('rbx_points'); localStorage.removeItem('rbx_linked_paypal');
+    localStorage.removeItem('rbx_username'); localStorage.removeItem('rbx_points'); localStorage.removeItem('rbx_linked_paypal'); localStorage.removeItem('rbx_linked_blik');
     checkLoginStatus();
     alert(bt('sessionExpiredMsg'));
     openLoginModal();

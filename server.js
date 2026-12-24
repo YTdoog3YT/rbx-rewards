@@ -69,7 +69,8 @@ const UserSchema = new mongoose.Schema({
     username: String, points: { type: Number, default: 0 }, referredBy: { type: String, default: null }, referredUsers: { type: [String], default: [] },
     redeemedPromoCodes: { type: [{ code: String, reward: Number, date: { type: Date, default: Date.now } }], default: [] },
     inbox: { type: [{ message: String, date: { type: Date, default: Date.now }, read: { type: Boolean, default: false } }], default: [] },
-    linkedPayPal: { type: String, default: null }, xp: { type: Number, default: 0 }, claimedLevels: { type: [Number], default: [] },
+    linkedPayPal: { type: String, default: null }, linkedBlik: { type: String, default: null }, // linkedBlik = numer telefonu do BLIK-a (na stałe, zmiana przez Support)
+    xp: { type: Number, default: 0 }, claimedLevels: { type: [Number], default: [] },
     dailyEarned: { type: Number, default: 0 }, lastEarnedDate: { type: String, default: "" }, lastWheelSpin: { type: Date, default: null },
     wheelStreak: { type: Number, default: 0 }, goals: [GoalSchema],
     verified: { type: Boolean, default: false }, robloxName: { type: String, default: '' }, gaijinId: { type: String, default: '' }, discordName: { type: String, default: '' },
@@ -92,7 +93,8 @@ const PayoutSchema = new mongoose.Schema({
     username: String, payoutMethod: { type: String, default: 'Revolut' }, payoutAddress: String, paypalEmail: String, 
     pointsWithdrawn: Number, usdAmount: Number, status: { type: String, default: 'Pending Manual' }, createdAt: { type: Date, default: Date.now },
     resolvedAt: { type: Date, default: null }, // kiedy wypłatę zatwierdzono / odrzucono (do raportu dziennego)
-    promoBonusPct: { type: Number, default: 0 }, promoName: { type: String, default: '' } // dopłata z promocji (promo.js)
+    promoBonusPct: { type: Number, default: 0 }, promoName: { type: String, default: '' }, // dopłata z promocji (promo.js)
+    country: { type: String, default: null }, plnAmount: { type: Number, default: 0 } // kraj gracza i kwota w zł (BLIK, kurs NBP)
 });
 const Payout = mongoose.model('Payout', PayoutSchema);
 
@@ -231,7 +233,7 @@ app.use(async (req, res, next) => {
     }
 });
 
-const { isValidCountry, cleanCountry } = require('./country');
+const { isValidCountry, cleanCountry, payoutMethodsFor, normalizeBlikPhone, maskPhone } = require('./country');
 app.post('/api/auth/register', async (req, res) => {
     try {
         const username = String(req.body.username || '').trim();
@@ -456,7 +458,7 @@ function maskEmail(e) {
 }
 
 app.get('/api/points/:username', async (req, res) => {
-    try { const safe = escapeRegex(req.params.username); let user = await User.findOne({ username: new RegExp(`^${safe}$`, 'i') }); if (!user) { user = new User({ username: req.params.username.trim(), points: 0 }); await user.save(); } res.json({ points: user.points, referredBy: user.referredBy, linkedPayPal: maskEmail(user.linkedPayPal && String(user.linkedPayPal).startsWith('@') ? user.linkedPayPal : ''), verified: !!user.verified });; } catch (error) { res.json({ points: 0 }); }
+    try { const safe = escapeRegex(req.params.username); let user = await User.findOne({ username: new RegExp(`^${safe}$`, 'i') }); if (!user) { user = new User({ username: req.params.username.trim(), points: 0 }); await user.save(); } res.json({ points: user.points, referredBy: user.referredBy, linkedPayPal: maskEmail(user.linkedPayPal && String(user.linkedPayPal).startsWith('@') ? user.linkedPayPal : ''), verified: !!user.verified, linkedBlik: maskPhone(user.linkedBlik), country: user.country || null });; } catch (error) { res.json({ points: 0 }); }
 });
 
 app.get('/api/user-stats/:username', async (req, res) => {
@@ -676,6 +678,8 @@ function normalizeRevtag(v) {
 
 app.post('/api/withdraw', async (req, res) => {
     const useLinked = req.body.useLinked === true;
+    const method = String(req.body.payoutMethod || 'Revolut').toLowerCase() === 'blik' ? 'blik' : 'revolut';
+    if (method === 'blik') return withdrawBlik(req, res, useLinked);
     const revtag = normalizeRevtag(req.body.payoutAddress);
     const username = String(req.body.username || '').trim();
     const pts = Math.round(Number(req.body.points) * 100) / 100;
@@ -689,6 +693,8 @@ app.post('/api/withdraw', async (req, res) => {
         const user = await User.findOne({ username: new RegExp(`^${safe}$`, 'i') });
         if (!user) return res.status(400).json({ error: 'Nie masz tylu R$!' });
         if (user.payoutBlocked) return res.status(403).json({ error: 'Wypłaty na tym koncie są zablokowane. Napisz do administracji przez Support.' });
+        if (!user.country) return res.status(400).json({ error: 'Najpierw wybierz swój kraj (odśwież stronę).' });
+        if (!payoutMethodsFor(user.country).includes('revolut')) return res.status(400).json({ error: 'Ta metoda wypłaty nie jest dostępna w Twoim kraju.' });
 
         const linked = user.linkedPayPal && String(user.linkedPayPal).startsWith('@') ? String(user.linkedPayPal).toLowerCase() : null;
 
@@ -713,12 +719,62 @@ app.post('/api/withdraw', async (req, res) => {
         const newPayout = await new Payout({
             username: updated.username, payoutMethod: 'Revolut', payoutAddress: payAddress,
             paypalEmail: payAddress, pointsWithdrawn: pts, usdAmount, status: 'Pending Manual',
-            promoBonusPct: Math.round(bonus * 100), promoName: promo ? promo.name.pl : ''
+            promoBonusPct: Math.round(bonus * 100), promoName: promo ? promo.name.pl : '', country: updated.country || null
         }).save();
         discordBot.sendPayoutAlert(newPayout);
         res.json({ success: true, newBalance: updated.points, usd: usdAmount, bonusPct: Math.round(bonus * 100) });
     } catch (error) { res.status(500).json({ error: 'Błąd serwera.' }); }
 });
+
+// wypłata BLIK-iem na numer telefonu (tylko kraje, gdzie BLIK jest dostępny; admin wysyła ręcznie z aplikacji banku)
+async function withdrawBlik(req, res, useLinked) {
+    const phone = normalizeBlikPhone(req.body.payoutAddress);
+    const username = String(req.body.username || '').trim();
+    const pts = Math.round(Number(req.body.points) * 100) / 100;
+
+    if (!username) return res.status(400).json({ error: 'Brak nazwy użytkownika.' });
+    if (!Number.isFinite(pts) || pts < MIN_PAYOUT) return res.status(400).json({ error: `Minimalna wypłata to ${MIN_PAYOUT} R$.` });
+    if (!useLinked && !phone) return res.status(400).json({ error: 'Nieprawidłowy numer telefonu. Podaj 9 cyfr (np. 600123456).' });
+
+    try {
+        const user = await findUserCI(username);
+        if (!user) return res.status(400).json({ error: 'Nie masz tylu R$!' });
+        if (user.payoutBlocked) return res.status(403).json({ error: 'Wypłaty na tym koncie są zablokowane. Napisz do administracji przez Support.' });
+        if (!user.country) return res.status(400).json({ error: 'Najpierw wybierz swój kraj (odśwież stronę).' });
+        if (!payoutMethodsFor(user.country).includes('blik')) return res.status(400).json({ error: 'BLIK nie jest dostępny w Twoim kraju.' });
+
+        const linked = user.linkedBlik || null;
+        let payPhone = phone;
+        if (useLinked) {
+            if (!linked) return res.status(400).json({ error: 'Brak przypisanego numeru BLIK. Wpisz go w oknie wypłaty.' });
+            payPhone = linked;
+        } else if (linked && linked !== phone) {
+            return res.status(400).json({ error: 'To konto ma już przypisany inny numer BLIK. Zmiana tylko przez Support.' });
+        }
+
+        const fx = await merch.usdPln();
+        if (!fx || !fx.rate) return res.status(503).json({ error: 'Nie udało się pobrać kursu złotówki. Spróbuj za kilka minut.' });
+
+        const updated = await User.findOneAndUpdate(
+            { _id: user._id, points: { $gte: pts }, payoutBlocked: { $ne: true } },
+            { $inc: { points: -pts }, $set: { linkedBlik: linked || payPhone } },
+            { new: true }
+        );
+        if (!updated) return res.status(400).json({ error: 'Nie masz tylu R$!' });
+
+        const bonus = payoutBonusFor(updated.username);
+        const usdAmount = parseFloat((pts * 0.025 * (1 + bonus)).toFixed(2));
+        const plnAmount = parseFloat((usdAmount * fx.rate).toFixed(2));
+        const promo = bonus ? promoFor(updated.username) : null;
+        const newPayout = await new Payout({
+            username: updated.username, payoutMethod: 'BLIK', payoutAddress: payPhone,
+            paypalEmail: '', pointsWithdrawn: pts, usdAmount, plnAmount, status: 'Pending Manual',
+            promoBonusPct: Math.round(bonus * 100), promoName: promo ? promo.name.pl : '', country: updated.country || null
+        }).save();
+        discordBot.sendPayoutAlert(newPayout);
+        res.json({ success: true, newBalance: updated.points, usd: usdAmount, pln: plnAmount, bonusPct: Math.round(bonus * 100), linkedBlik: maskPhone(updated.linkedBlik) });
+    } catch (error) { console.error('[wypłaty] BLIK:', error.message); res.status(500).json({ error: 'Błąd serwera.' }); }
+}
 
 // --- KODY PROMOCYJNE I POLECENIA ---
 
@@ -1350,7 +1406,7 @@ require('./notifications').registerNotificationRoutes(app, { User, findUserCI })
 require('./public-stats').registerPublicStats(app, { User, Payout, Bundle, getPolandMidnight });
 // --- MERCH: /api/merch/... (merch.js) ---
 merch.registerMerchRoutes(app, { User, Earning, Payout, findUserCI });
-require('./country').registerCountryRoutes(app, { User, findUserCI });
+require('./country').registerCountryRoutes(app, { User, findUserCI, usdPln: merch.usdPln });
 
 // --- BLOKADA KONTA: ekran blokady /api/block-status/... jest w pliku account-block.js ---
 accountBlock.registerBlockRoutes(app, { User, Ticket, findUserCI, discordGuildId: () => discordBot.GUILD_ID });
