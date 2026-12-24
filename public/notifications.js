@@ -6,21 +6,21 @@
         en: { title: 'Notifications', empty: 'No notifications yet', bell: 'Notifications',
             ticket_reply: 'You got a new message in ticket #{n}', announcement: 'A new announcement has been posted',
             payout_done: 'Payout completed: {r} R$ = ${usd} USD', payout_rejected: 'Payout rejected: {r} R$ = ${usd} USD (R$ returned to your balance)',
-            bundle_done: 'Bundle delivered: {t}', bundle_rejected: 'Bundle rejected: {t} (R$ returned to your balance)' },
+            bundle_done: 'Bundle delivered: {t}', bundle_rejected: 'Bundle rejected: {t} (R$ returned to your balance)', avatar_approved: 'Your profile picture has been accepted', avatar_rejected: 'Your profile picture has been rejected' },
         pl: { title: 'Powiadomienia', empty: 'Brak powiadomień', bell: 'Powiadomienia',
             ticket_reply: 'Dostałeś/aś nową wiadomość w tickecie #{n}', announcement: 'Zostało dodane nowe ogłoszenie',
             payout_done: 'Zrealizowano wypłatę: {r} R$ = {usd} USD', payout_rejected: 'Odrzucono wypłatę: {r} R$ = {usd} USD (R$ wróciły na konto)',
-            bundle_done: 'Zrealizowano pakiet {t}', bundle_rejected: 'Odrzucono pakiet {t} (R$ wróciły na konto)' },
+            bundle_done: 'Zrealizowano pakiet {t}', bundle_rejected: 'Odrzucono pakiet {t} (R$ wróciły na konto)', avatar_approved: 'Twoje zdjęcie profilowe zostało zaakceptowane', avatar_rejected: 'Twoje zdjęcie profilowe zostało odrzucone' },
         de: { title: 'Benachrichtigungen', empty: 'Noch keine Benachrichtigungen', bell: 'Benachrichtigungen',
             ticket_reply: 'Du hast eine neue Nachricht in Ticket #{n}', announcement: 'Eine neue Ankündigung wurde veröffentlicht',
             payout_done: 'Auszahlung abgeschlossen: {r} R$ = {usd} USD', payout_rejected: 'Auszahlung abgelehnt: {r} R$ = {usd} USD (R$ wurden zurückgebucht)',
-            bundle_done: 'Paket geliefert: {t}', bundle_rejected: 'Paket abgelehnt: {t} (R$ wurden zurückgebucht)' },
+            bundle_done: 'Paket geliefert: {t}', bundle_rejected: 'Paket abgelehnt: {t} (R$ wurden zurückgebucht)', avatar_approved: 'Dein Profilbild wurde angenommen', avatar_rejected: 'Dein Profilbild wurde abgelehnt' },
         ru: { title: 'Уведомления', empty: 'Уведомлений пока нет', bell: 'Уведомления',
             ticket_reply: 'Новое сообщение в тикете #{n}', announcement: 'Опубликовано новое объявление',
             payout_done: 'Выплата выполнена: {r} R$ = {usd} USD', payout_rejected: 'Выплата отклонена: {r} R$ = {usd} USD (R$ возвращены на баланс)',
-            bundle_done: 'Пакет выдан: {t}', bundle_rejected: 'Пакет отклонён: {t} (R$ возвращены на баланс)' }
+            bundle_done: 'Пакет выдан: {t}', bundle_rejected: 'Пакет отклонён: {t} (R$ возвращены на баланс)', avatar_approved: 'Ваше фото профиля принято', avatar_rejected: 'Ваше фото профиля отклонено' }
     };
-    const ICON = { ticket_reply: '💬', announcement: '📢', payout_done: '💸', payout_rejected: '❌', bundle_done: '📦', bundle_rejected: '❌' };
+    const ICON = { ticket_reply: '💬', announcement: '📢', payout_done: '💸', payout_rejected: '❌', bundle_done: '📦', bundle_rejected: '❌', avatar_approved: '🖼️', avatar_rejected: '🚫' };
     const LOCALES = { en: 'en-GB', pl: 'pl-PL', de: 'de-DE', ru: 'ru-RU' };
     const CAT = { robux: 'Robux', wt: 'War Thunder', ss: 'Star Stable' };
     const POLL_MS = 60 * 1000;
