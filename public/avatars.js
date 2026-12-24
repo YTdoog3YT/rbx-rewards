@@ -4,25 +4,25 @@
 // 3) okienka: "czeka na weryfikację" oraz decyzja administracji (zaakceptowane / odrzucone)
 (function () {
     const T = {
-        en: { avTitle: 'Profile picture', avChange: 'Change picture', avPending: '⏳ Waiting for verification', avPendingTitle: 'Picture sent!',
+        en: { avRules: 'Only your own photo. Nothing vulgar, sexual or offensive, no photos of other people.', avRulesLink: 'Picture rules →', avTitle: 'Profile picture', avChange: 'Change picture', avPending: '⏳ Waiting for verification', avPendingTitle: 'Picture sent!',
             avPendingText: 'Your new profile picture is waiting for verification by our team. Until then, everyone will see your current picture.',
             avOkTitle: 'Profile picture accepted ✅', avOkText: 'Your profile picture has been accepted and is now visible to everyone.',
             avNoTitle: 'Profile picture rejected ❌', avNoText: 'Your profile picture has been rejected by our team. You can upload a different one in Settings.',
             avBadFile: 'Choose a JPG, PNG or WEBP picture.', avLimit: 'Too many picture changes today. Try again tomorrow.', avBot: 'Could not send the picture for verification. Try again in a few minutes.',
             avOkBtn: 'OK', avSending: 'Sending...' },
-        pl: { avTitle: 'Zdjęcie profilowe', avChange: 'Zmień zdjęcie', avPending: '⏳ Czeka na weryfikację', avPendingTitle: 'Zdjęcie wysłane!',
+        pl: { avRules: 'Tylko Twoje własne zdjęcie. Nic wulgarnego, erotycznego ani obraźliwego, żadnych zdjęć innych osób.', avRulesLink: 'Zasady zdjęć →', avTitle: 'Zdjęcie profilowe', avChange: 'Zmień zdjęcie', avPending: '⏳ Czeka na weryfikację', avPendingTitle: 'Zdjęcie wysłane!',
             avPendingText: 'Twoje nowe zdjęcie profilowe oczekuje na weryfikację przez naszą administrację. Do tego czasu wszyscy widzą Twoje obecne zdjęcie.',
             avOkTitle: 'Profilowe zaakceptowane ✅', avOkText: 'Twoje zdjęcie profilowe zostało zaakceptowane i jest już widoczne dla wszystkich.',
             avNoTitle: 'Profilowe odrzucone ❌', avNoText: 'Twoje zdjęcie profilowe zostało odrzucone przez administrację. Możesz wgrać inne w Ustawieniach.',
             avBadFile: 'Wybierz zdjęcie JPG, PNG albo WEBP.', avLimit: 'Za dużo zmian zdjęcia dzisiaj. Spróbuj jutro.', avBot: 'Nie udało się wysłać zdjęcia do weryfikacji. Spróbuj za kilka minut.',
             avOkBtn: 'OK', avSending: 'Wysyłanie...' },
-        de: { avTitle: 'Profilbild', avChange: 'Bild ändern', avPending: '⏳ Wartet auf Prüfung', avPendingTitle: 'Bild gesendet!',
+        de: { avRules: 'Nur ein Foto von dir selbst. Nichts Vulgäres, Sexuelles oder Beleidigendes, keine Fotos anderer Personen.', avRulesLink: 'Bildregeln →', avTitle: 'Profilbild', avChange: 'Bild ändern', avPending: '⏳ Wartet auf Prüfung', avPendingTitle: 'Bild gesendet!',
             avPendingText: 'Dein neues Profilbild wartet auf die Prüfung durch unser Team. Bis dahin sehen alle dein aktuelles Bild.',
             avOkTitle: 'Profilbild angenommen ✅', avOkText: 'Dein Profilbild wurde angenommen und ist jetzt für alle sichtbar.',
             avNoTitle: 'Profilbild abgelehnt ❌', avNoText: 'Dein Profilbild wurde von unserem Team abgelehnt. Du kannst in den Einstellungen ein anderes hochladen.',
             avBadFile: 'Wähle ein JPG-, PNG- oder WEBP-Bild.', avLimit: 'Zu viele Bildänderungen heute. Versuch es morgen wieder.', avBot: 'Das Bild konnte nicht zur Prüfung gesendet werden. Versuch es in ein paar Minuten.',
             avOkBtn: 'OK', avSending: 'Wird gesendet...' },
-        ru: { avTitle: 'Фото профиля', avChange: 'Сменить фото', avPending: '⏳ Ожидает проверки', avPendingTitle: 'Фото отправлено!',
+        ru: { avRules: 'Только ваше собственное фото. Ничего непристойного, сексуального или оскорбительного, никаких фото других людей.', avRulesLink: 'Правила фото →', avTitle: 'Фото профиля', avChange: 'Сменить фото', avPending: '⏳ Ожидает проверки', avPendingTitle: 'Фото отправлено!',
             avPendingText: 'Ваше новое фото профиля ожидает проверки нашей командой. До этого все будут видеть ваше текущее фото.',
             avOkTitle: 'Фото профиля принято ✅', avOkText: 'Ваше фото профиля принято и теперь видно всем.',
             avNoTitle: 'Фото профиля отклонено ❌', avNoText: 'Ваше фото профиля отклонено администрацией. Вы можете загрузить другое в настройках.',
@@ -62,6 +62,8 @@
         .rbx-av-me { width: 38px; height: 38px; margin: 0; border: 2px solid #00e676; flex: 0 0 auto; align-self: center; }
         .av-set-preview { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; border: 2px solid #00e676; background: #14171d; display: inline-flex; align-items: center; justify-content: center; font-size: 30px; }
         .av-set-pending { color: #ffb703; font-size: 0.85rem; font-weight: bold; }
+        .av-set-rules { flex-basis: 100%; color: #8a90a0; font-size: 0.8rem; line-height: 1.45; }
+        .av-set-rules a { color: #00e676; font-weight: bold; text-decoration: none; margin-left: 4px; white-space: nowrap; }
         .av-modal { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.7); display: flex; align-items: center; justify-content: center; z-index: 100000; padding: 20px; }
         .av-modal-box { background: #181b22; border: 1px solid #2a2e39; border-radius: 14px; padding: 26px 24px; max-width: 380px; width: 100%; text-align: center; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5); }
         .av-modal-box h3 { color: #fff; margin: 0 0 10px 0; font-size: 1.25rem; }
@@ -183,12 +185,14 @@
         if (!row) {
             row = document.createElement('div'); row.className = 'set-row'; row.id = 'avSetRow';
             row.innerHTML = `<div class="set-label" data-lang="avTitle"></div><div class="set-value" style="display: flex; align-items: center; gap: 12px;"><span id="avSetPreview"></span><span id="avSetPending" class="av-set-pending"></span></div>
-                <button class="set-btn" id="avSetBtn" data-lang="avChange"></button><input type="file" id="avSetFile" accept="image/jpeg,image/png,image/webp" style="display: none;">`;
+                <button class="set-btn" id="avSetBtn" data-lang="avChange"></button><input type="file" id="avSetFile" accept="image/jpeg,image/png,image/webp" style="display: none;">
+                <div class="av-set-rules"><span id="avSetRules"></span><a href="/terms.html#avatars" target="_blank" rel="noopener" id="avSetRulesLink"></a></div>`;
             nameRow.parentNode.insertBefore(row, nameRow);
             $('avSetBtn').onclick = () => $('avSetFile').click();
             $('avSetFile').onchange = e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) upload(f); };
         }
         setText(row.querySelector('[data-lang="avTitle"]'), tr('avTitle'));
+        setText($('avSetRules'), tr('avRules')); setText($('avSetRulesLink'), tr('avRulesLink'));
         const btn = $('avSetBtn'); if (!btn.disabled) setText(btn, tr('avChange'));
         const v = known.get(keyOf(me())) || 0;
         const prev = $('avSetPreview');
