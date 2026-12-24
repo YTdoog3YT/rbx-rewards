@@ -1441,6 +1441,7 @@ require('./country').registerCountryRoutes(app, { User, findUserCI, usdPln: merc
 require('./account-settings').registerSettingsRoutes(app, { User, findUserCI });
 const avatars = require('./avatars'); // zdjęcia profilowe + weryfikacja na Discordzie
 avatars.registerAvatarRoutes(app, { User, findUserCI });
+require('./fx').registerFxRoutes(app); // kursy walut (NBP) do wyświetlania kwot w PLN / EUR / NOK
 
 // --- BLOKADA KONTA: ekran blokady /api/block-status/... jest w pliku account-block.js ---
 accountBlock.registerBlockRoutes(app, { User, Ticket, findUserCI, discordGuildId: () => discordBot.GUILD_ID });
