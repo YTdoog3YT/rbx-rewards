@@ -23,7 +23,11 @@
     }
 
     // ---------- wstawienie kafelka, pudełka i okienka ----------
+    // MERCH UKRYTY: true = karta Merch nie pojawia się na stronie (tłumaczenia do historii zostają). Włączenie: false tu i w merch.js
+    const MERCH_HIDDEN = true;
+
     function inject() {
+        if (MERCH_HIDDEN) return;
         const cats = document.querySelector('#tab-bundles .bundle-cats');
         if (!cats || $('merchCatCard')) return;
         const card = document.createElement('div');

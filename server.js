@@ -77,6 +77,7 @@ const UserSchema = new mongoose.Schema({
     discordLinkedId: { type: String, default: null }, discordLinkedName: { type: String, default: '' }, discordLinkedAt: { type: Date, default: null },
     notifSeenAt: { type: Date, default: null }, // kiedy gracz ostatnio otworzył dzwonek z powiadomieniami
     payoutBlocked: { type: Boolean, default: false }, // blokada wypłat ustawiana w panelu admina
+    country: { type: String, default: null }, // kod kraju ISO (np. PL), wybierany raz; zmiana tylko przez Support
     accountBlocked: { type: Boolean, default: false }, blockedUntil: { type: Date, default: null } // blokada całego konta (null = na zawsze)
 });
 // jedno konto Discord = jedno konto na stronie
@@ -201,10 +202,10 @@ setInterval(() => { const now = Date.now(); for (const [k, v] of sessionCache) i
 
 const accountBlock = require('./account-block');
 const { chatRoleFor } = require('./chat-roles');
-const PROTECTED_GET_RE = /^\/api\/(points|user-stats|goals|earning-history|inbox|promo-history|referral-stats|referral-list|bundles|support-status|notifications|block-status|merch-orders)\/([^/?]+)/;
+const PROTECTED_GET_RE = /^\/api\/(points|user-stats|goals|earning-history|inbox|promo-history|referral-stats|referral-list|bundles|support-status|notifications|block-status|merch-orders|account-country)\/([^/?]+)/;
 const PROTECTED_POST = new Set(['/api/withdraw', '/api/goals/add', '/api/goals/cancel', '/api/goals/clear', '/api/claim-level', '/api/spin-wheel',
     '/api/redeem-promo', '/api/redeem-code', '/api/support-ticket', '/api/bundles/create', '/api/bundles/deposit', '/api/bundles/withdraw',
-    '/api/discord/link-start', '/api/notifications/seen', '/api/merch/quote', '/api/merch/order']);
+    '/api/discord/link-start', '/api/notifications/seen', '/api/merch/quote', '/api/merch/order', '/api/account-country']);
 
 app.use(async (req, res, next) => {
     try {
@@ -230,12 +231,15 @@ app.use(async (req, res, next) => {
     }
 });
 
+const { isValidCountry, cleanCountry } = require('./country');
 app.post('/api/auth/register', async (req, res) => {
     try {
         const username = String(req.body.username || '').trim();
         const pin = String(req.body.pin || '').trim();
         if (!NICK_RE.test(username)) return res.status(400).json({ error: 'Nick: 3–20 znaków, tylko litery, cyfry i _ (jak w Robloxie).' });
         if (!isValidPin(pin)) return res.status(400).json({ error: 'PIN musi mieć dokładnie 6 cyfr i nie może być zbyt prosty (np. 123456).' });
+        const country = cleanCountry(req.body.country);
+        if (!isValidCountry(country)) return res.status(400).json({ error: 'Wybierz swój kraj z listy.' });
         const pinHash = await hashPin(pin);
         const taken = { error: 'Ten nick jest już zajęty. Jeśli to Twoje konto, zaloguj się. Jeśli nie znasz PIN-u, napisz do administracji na Discordzie.' };
 
@@ -243,11 +247,11 @@ app.post('/api/auth/register', async (req, res) => {
         if (existing) {
             const hasStuff = (existing.points || 0) !== 0 || (existing.xp || 0) > 0;
             if (existing.pinHash || hasStuff) return res.status(409).json(taken);
-            const claimed = await User.findOneAndUpdate({ _id: existing._id, pinHash: null }, { $set: { pinHash } }, { new: true });
+            const claimed = await User.findOneAndUpdate({ _id: existing._id, pinHash: null }, { $set: { pinHash, country: existing.country || country } }, { new: true });
             if (!claimed) return res.status(409).json(taken);
             return res.json({ success: true, token: await createSession(claimed.username), username: claimed.username });
         }
-        const user = await new User({ username, points: 0, pinHash }).save();
+        const user = await new User({ username, points: 0, pinHash, country }).save();
         const all = await User.find({ username: new RegExp(`^${escapeRegex(username)}$`, 'i') }).select('_id').sort({ _id: 1 }).lean();
         if (all.length > 1 && String(all[0]._id) !== String(user._id)) { await User.deleteOne({ _id: user._id }); return res.status(409).json(taken); }
         return res.json({ success: true, token: await createSession(user.username), username: user.username });
@@ -1346,6 +1350,7 @@ require('./notifications').registerNotificationRoutes(app, { User, findUserCI })
 require('./public-stats').registerPublicStats(app, { User, Payout, Bundle, getPolandMidnight });
 // --- MERCH: /api/merch/... (merch.js) ---
 merch.registerMerchRoutes(app, { User, Earning, Payout, findUserCI });
+require('./country').registerCountryRoutes(app, { User, findUserCI });
 
 // --- BLOKADA KONTA: ekran blokady /api/block-status/... jest w pliku account-block.js ---
 accountBlock.registerBlockRoutes(app, { User, Ticket, findUserCI, discordGuildId: () => discordBot.GUILD_ID });

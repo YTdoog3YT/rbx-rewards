@@ -974,6 +974,7 @@
       <input type="text" id="usernameInput" placeholder="YourUsername123" maxlength="40" autocomplete="username" autocapitalize="none" spellcheck="false" style="margin-bottom: 8px;">
       <input type="password" id="pinInput" inputmode="numeric" maxlength="6" autocomplete="current-password" placeholder="PIN (6 digits)" data-lang-placeholder="phPin" oninput="this.value = this.value.replace(/\D/g, '')" style="margin-bottom: 8px;">
       <input type="password" id="pinRepeatInput" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="Repeat PIN" data-lang-placeholder="phPinRepeat" oninput="this.value = this.value.replace(/\D/g, '')" style="display: none; margin-bottom: 8px;">
+      <select id="countryInput" style="display: none; margin-bottom: 8px;"></select>
       <p id="loginHint" style="color: #a0a0b0; font-size: 0.8rem; text-align: left; margin: 0 0 10px 0;"></p>
       <p style="margin: 0 0 12px 0;"><a href="#" id="loginSwitch" onclick="toggleLoginMode(); return false;" style="color: #00e676; font-size: 0.9rem;"></a></p>
       <button class="btn-action" onclick="saveUsername()" data-lang="btnConnectConfirm">Confirm & Login</button>
@@ -1923,10 +1924,13 @@ async function saveUsername() {
     if (!username || (reg && !/^[A-Za-z0-9_]{3,20}$/.test(username))) return alert(bt('nickInvalid'));
     if (!/^\d{6}$/.test(pin)) return alert(bt('pinInvalid'));
     if (reg && pin !== pin2) return alert(bt('pinMismatch'));
+    const countrySel = document.getElementById('countryInput');
+    const country = countrySel ? countrySel.value : '';
+    if (reg && !country) return alert(bt('countryInvalid'));
 
     const btn = document.querySelector('#loginModal .btn-action'); if (btn) btn.disabled = true;
     try {
-        const res = await fetch(reg ? '/api/auth/register' : '/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username, pin }) });
+        const res = await fetch(reg ? '/api/auth/register' : '/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(reg ? { username, pin, country } : { username, pin }) });
         const data = await res.json().catch(() => ({}));
         if (!res.ok || !data.token) {
             alert('❌ ' + (data.error || 'Error'));
@@ -2350,5 +2354,6 @@ else if (item.source === 'Admin') {
   <script src="/staff-links.js"></script>
   <script src="/home-stats.js"></script>
   <script src="/merch.js"></script>
+<script src="/country.js"></script>
 </body>
 </html>

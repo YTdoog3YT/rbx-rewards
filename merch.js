@@ -212,6 +212,10 @@ setInterval(() => { const now = Date.now(); for (const [k, q] of quotes) if (q.e
 
 let discordClient = null;
 
+// MERCH UKRYTY: true = sklep znika ze strony i nie da się złożyć zamówienia (kod zostaje). Żeby włączyć z powrotem: false tu i w public/merch.js
+const MERCH_HIDDEN = true;
+const MERCH_OFF = { error: 'Merch jest chwilowo niedostępny.' };
+
 function registerMerchRoutes(app, { User, Earning, Payout, findUserCI }) {
     app.get('/api/merch/products', (req, res) => {
         res.json({
@@ -230,6 +234,7 @@ function registerMerchRoutes(app, { User, Earning, Payout, findUserCI }) {
     });
 
     app.post('/api/merch/quote', async (req, res) => {
+        if (MERCH_HIDDEN) return res.status(403).json(MERCH_OFF);
         try {
             const productId = String(req.body.productId || '');
             const p = PRODUCTS[productId];
@@ -256,6 +261,7 @@ function registerMerchRoutes(app, { User, Earning, Payout, findUserCI }) {
     });
 
     app.post('/api/merch/order', async (req, res) => {
+        if (MERCH_HIDDEN) return res.status(403).json(MERCH_OFF);
         try {
             const quoteId = String(req.body.quoteId || '');
             const q = quotes.get(quoteId);
