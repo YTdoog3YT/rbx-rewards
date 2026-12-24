@@ -1812,10 +1812,13 @@ function renderBundleOffers() {
         <p style="color: #a0a0b0; font-size: 0.85rem; text-align: left; margin-top: 5px;">${escHtml(bt(cat === 'ss' ? 'bundlesFeeNoteGen' : 'bundlesFeeNote'))}</p>
         <div class="bundle-offers">`;
     offers.forEach(o => {
+        if (o.unavailable) { html += `<div class="bundle-offer" style="opacity: 0.45; cursor: not-allowed;"><h4>${escHtml(o.title)}</h4><div class="bundle-price" style="font-size: 0.85rem; color: #ff6b6b;">${escHtml(bt('bundleUnavailable'))}</div></div>`; return; }
         const priceHtml = o.oldPrice ? `<s style="color: #8a90a0; font-size: 0.8em; font-weight: normal;">${o.oldPrice} R$</s> ${o.price} R$ <span style="color: #ffb703; font-size: 0.75em;">-${o.discountPct}%</span>` : `${o.price} R$`;
         html += `<div class="bundle-offer" onclick="openBundleModal('${cat}', '${o.id}')"><h4>${escHtml(o.title)}</h4><div class="bundle-price">${priceHtml}</div></div>`;
     });
-    if (cat === 'robux' && bundleOffersData.custom) {
+    if (cat === 'robux' && bundleOffersData.custom && bundleOffersData.custom.unavailable) {
+        html += `<div class="bundle-offer" style="opacity: 0.45; cursor: not-allowed;"><h4>${escHtml(bt('bundlesCustomTitle'))}</h4><div class="bundle-price" style="font-size: 0.85rem; color: #ff6b6b;">${escHtml(bt('bundleUnavailable'))}</div></div>`;
+    } else if (cat === 'robux' && bundleOffersData.custom) {
         const c = bundleOffersData.custom;
         html += `<div class="bundle-offer" style="cursor: default;">
             <h4>${escHtml(bt('bundlesCustomTitle'))}${c.discountPct ? ` <span style="color: #ffb703; font-size: 0.8em;">-${c.discountPct}%</span>` : ''}</h4>

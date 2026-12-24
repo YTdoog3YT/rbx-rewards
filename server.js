@@ -1177,6 +1177,18 @@ const BUNDLE_OFFERS = {
     ]
 };
 const BUNDLE_CUSTOM = { minUsd: 10, maxUsd: 500, rsPerUsd: 44, approxRobuxPerUsd: 65.4 };
+
+// CENY PAKIETÓW ZALEŻNE OD KRAJU (kraj gracza z konta)
+// liczba = cena w R$ w tym kraju, null = pakiet niedostępny w tym kraju, brak wpisu = cena domyślna z BUNDLE_OFFERS
+// 'custom' (własna kwota Robux): liczba = ile R$ za 1 USD, null = niedostępne
+// przykład:  NO: { rb50: 95, ss500: null, custom: 50 },
+const BUNDLE_COUNTRY_PRICES = {
+};
+function countryPrice(country, id, base) {
+    const m = BUNDLE_COUNTRY_PRICES[String(country || '').toUpperCase()];
+    if (m && Object.prototype.hasOwnProperty.call(m, id)) return m[id] == null ? null : Number(m[id]);
+    return base;
+}
 const BUNDLE_MAX_OPEN = 2;
 const BUNDLE_NAME_RE = /^[A-Za-z0-9_.\-]{2,32}$/;
 
@@ -1186,15 +1198,20 @@ const cleanName = v => String(v || '').trim();
 const sameText = (a, b) => String(a || '').toLowerCase() === String(b || '').toLowerCase();
 const bundleLabel = b => `${BUNDLE_CATEGORIES[b.category]} – ${b.title}`;
 
-function resolveBundleOffer(category, offerId, customUsd) {
+function resolveBundleOffer(category, offerId, customUsd, country) {
     if (!BUNDLE_CATEGORIES[category]) return null;
     if (category === 'robux' && offerId === 'custom') {
         const usd = Number(customUsd);
         if (!Number.isInteger(usd) || usd < BUNDLE_CUSTOM.minUsd || usd > BUNDLE_CUSTOM.maxUsd) return null;
-        return { id: 'custom', title: `Custom $${usd}`, price: usd * BUNDLE_CUSTOM.rsPerUsd, customUsd: usd, approxRobux: Math.floor(usd * BUNDLE_CUSTOM.approxRobuxPerUsd) };
+        const rate = countryPrice(country, 'custom', BUNDLE_CUSTOM.rsPerUsd);
+        if (rate == null) return { unavailable: true };
+        return { id: 'custom', title: `Custom $${usd}`, price: round2(usd * rate), customUsd: usd, approxRobux: Math.floor(usd * BUNDLE_CUSTOM.approxRobuxPerUsd) };
     }
     const offer = BUNDLE_OFFERS[category].find(o => o.id === offerId);
-    return offer ? { ...offer, customUsd: 0, approxRobux: 0 } : null;
+    if (!offer) return null;
+    const price = countryPrice(country, offer.id, offer.price);
+    if (price == null) return { unavailable: true };
+    return { ...offer, price, customUsd: 0, approxRobux: 0 };
 }
 
 function bundleView(b) {
@@ -1207,17 +1224,25 @@ function bundleView(b) {
 }
 
 const round2 = v => Math.round(v * 100) / 100;
-app.get('/api/bundles/offers', (req, res) => {
-    // ?u=nick - ceny po zniżce z promocji (promo.js) dla tego gracza
+app.get('/api/bundles/offers', async (req, res) => {
+    // ?u=nick - ceny dla kraju gracza i po zniżce z promocji (promo.js)
     const u = String(req.query.u || '').trim();
+    let country = null;
+    if (u) { try { const usr = await findUserCI(u); country = usr && usr.country ? usr.country : null; } catch (e) {} }
     const offers = {};
     for (const cat of Object.keys(BUNDLE_OFFERS)) {
         const d = bundleDiscountFor(u, cat);
-        offers[cat] = BUNDLE_OFFERS[cat].map(o => d ? { ...o, price: round2(o.price * (1 - d)), oldPrice: o.price, discountPct: Math.round(d * 100) } : o);
+        offers[cat] = BUNDLE_OFFERS[cat].map(o => {
+            const base = countryPrice(country, o.id, o.price);
+            if (base == null) return { id: o.id, title: o.title, unavailable: true };
+            return d ? { ...o, price: round2(base * (1 - d)), oldPrice: base, discountPct: Math.round(d * 100) } : { ...o, price: base };
+        });
     }
     const dc = bundleDiscountFor(u, 'robux');
-    const custom = dc ? { ...BUNDLE_CUSTOM, rsPerUsd: round2(BUNDLE_CUSTOM.rsPerUsd * (1 - dc)), oldRsPerUsd: BUNDLE_CUSTOM.rsPerUsd, discountPct: Math.round(dc * 100) } : BUNDLE_CUSTOM;
-    res.json({ categories: BUNDLE_CATEGORIES, offers, custom, maxOpen: BUNDLE_MAX_OPEN, promo: promoInfo(u) });
+    const rate = countryPrice(country, 'custom', BUNDLE_CUSTOM.rsPerUsd);
+    const custom = rate == null ? { ...BUNDLE_CUSTOM, unavailable: true }
+        : (dc ? { ...BUNDLE_CUSTOM, rsPerUsd: round2(rate * (1 - dc)), oldRsPerUsd: rate, discountPct: Math.round(dc * 100) } : { ...BUNDLE_CUSTOM, rsPerUsd: rate });
+    res.json({ categories: BUNDLE_CATEGORIES, offers, custom, maxOpen: BUNDLE_MAX_OPEN, promo: promoInfo(u), country });
 });
 
 // aktywna promocja dla gracza (do okna wypłaty)
@@ -1244,7 +1269,7 @@ app.get('/api/bundles/:username', async (req, res) => {
 app.post('/api/bundles/create', async (req, res) => {
     try {
         const category = String(req.body.category || '');
-        const offer = resolveBundleOffer(category, String(req.body.offerId || ''), req.body.customUsd);
+        let offer = resolveBundleOffer(category, String(req.body.offerId || ''), req.body.customUsd);
         if (!offer) return res.status(400).json({ error: 'Nieprawidłowy pakiet.' });
 
         const gameId = cleanName(req.body.gameId);
@@ -1254,6 +1279,10 @@ app.post('/api/bundles/create', async (req, res) => {
 
         const user = await findUserCI(cleanName(req.body.username));
         if (!user) return res.status(404).json({ error: 'Brak użytkownika.' });
+        if (!user.country) return res.status(400).json({ error: 'Najpierw wybierz swój kraj (odśwież stronę).' });
+        offer = resolveBundleOffer(category, String(req.body.offerId || ''), req.body.customUsd, user.country); // cena dla kraju gracza
+        if (!offer) return res.status(400).json({ error: 'Nieprawidłowy pakiet.' });
+        if (offer.unavailable) return res.status(400).json({ error: 'Ten pakiet jest niedostępny w Twoim kraju.' });
 
         const gameField = category === 'wt' ? 'gaijinId' : (category === 'ss' ? null : 'robloxName');
         if (gameField && user[gameField] && !sameText(user[gameField], gameId)) return res.status(400).json({ error: `To konto ma na stałe przypisane: ${user[gameField]}. Zmiana tylko przez Support.` });
