@@ -3,22 +3,22 @@
 // Motyw zapisuje się przy koncie w bazie (zostaje po deployu) i w przeglądarce (żeby strona od razu wczytała się w dobrym trybie).
 (function () {
     const T = {
-        en: { navSettings: '⚙️ Settings', navSettingsMob: 'Settings', setTitle: 'Settings', setAccTitle: '👤 Account details', setLookTitle: '🎨 Appearance',
+        en: { navSettings: 'Settings', navSettingsMob: 'Settings', setTitle: 'Settings', setAccTitle: '👤 Account details', setLookTitle: '🎨 Appearance',
             setAccName: 'Account name', setRenameBtn: 'Request name change', setDiscord: 'Discord', setDiscordNone: 'Not connected', setDiscordAdd: 'Add',
             setDiscordLinked: 'Connected', setTheme: 'Site theme', setThemeDark: '🌙 Dark', setThemeLight: '☀️ Light', setThemeSaved: 'Theme saved for your account.',
             setRenamePrompt: 'Enter the new account name (3-20 characters: letters, digits, _):', setRenameSent: 'Name change request sent as a ticket:',
             setRenameSame: 'This is already your account name.', setRenameNeedDiscord: 'To send a request, first connect your Discord account (button "Add" above).', setLoading: 'Loading...' },
-        pl: { navSettings: '⚙️ Ustawienia', navSettingsMob: 'Ustawienia', setTitle: 'Ustawienia', setAccTitle: '👤 Dane konta', setLookTitle: '🎨 Wygląd',
+        pl: { navSettings: 'Ustawienia', navSettingsMob: 'Ustawienia', setTitle: 'Ustawienia', setAccTitle: '👤 Dane konta', setLookTitle: '🎨 Wygląd',
             setAccName: 'Nazwa konta', setRenameBtn: 'Poproś o zmianę nazwy', setDiscord: 'Discord', setDiscordNone: 'Nie połączono', setDiscordAdd: 'Dodaj',
             setDiscordLinked: 'Połączono', setTheme: 'Motyw strony', setThemeDark: '🌙 Ciemny', setThemeLight: '☀️ Jasny', setThemeSaved: 'Motyw zapisany dla Twojego konta.',
             setRenamePrompt: 'Wpisz nową nazwę konta (3-20 znaków: litery, cyfry, _):', setRenameSent: 'Prośba o zmianę nazwy wysłana jako ticket:',
             setRenameSame: 'To już jest nazwa Twojego konta.', setRenameNeedDiscord: 'Żeby wysłać prośbę, najpierw połącz konto z Discordem (przycisk "Dodaj" wyżej).', setLoading: 'Ładowanie...' },
-        de: { navSettings: '⚙️ Einstellungen', navSettingsMob: 'Einstellungen', setTitle: 'Einstellungen', setAccTitle: '👤 Kontodaten', setLookTitle: '🎨 Aussehen',
+        de: { navSettings: 'Einstellungen', navSettingsMob: 'Einstellungen', setTitle: 'Einstellungen', setAccTitle: '👤 Kontodaten', setLookTitle: '🎨 Aussehen',
             setAccName: 'Kontoname', setRenameBtn: 'Namensänderung anfragen', setDiscord: 'Discord', setDiscordNone: 'Nicht verbunden', setDiscordAdd: 'Hinzufügen',
             setDiscordLinked: 'Verbunden', setTheme: 'Design der Seite', setThemeDark: '🌙 Dunkel', setThemeLight: '☀️ Hell', setThemeSaved: 'Design für dein Konto gespeichert.',
             setRenamePrompt: 'Gib den neuen Kontonamen ein (3-20 Zeichen: Buchstaben, Ziffern, _):', setRenameSent: 'Anfrage zur Namensänderung als Ticket gesendet:',
             setRenameSame: 'Das ist bereits dein Kontoname.', setRenameNeedDiscord: 'Um eine Anfrage zu senden, verbinde zuerst dein Discord-Konto (Button "Hinzufügen" oben).', setLoading: 'Wird geladen...' },
-        ru: { navSettings: '⚙️ Настройки', navSettingsMob: 'Настройки', setTitle: 'Настройки', setAccTitle: '👤 Данные аккаунта', setLookTitle: '🎨 Внешний вид',
+        ru: { navSettings: 'Настройки', navSettingsMob: 'Настройки', setTitle: 'Настройки', setAccTitle: '👤 Данные аккаунта', setLookTitle: '🎨 Внешний вид',
             setAccName: 'Имя аккаунта', setRenameBtn: 'Запросить смену имени', setDiscord: 'Discord', setDiscordNone: 'Не подключён', setDiscordAdd: 'Добавить',
             setDiscordLinked: 'Подключён', setTheme: 'Тема сайта', setThemeDark: '🌙 Тёмная', setThemeLight: '☀️ Светлая', setThemeSaved: 'Тема сохранена для вашего аккаунта.',
             setRenamePrompt: 'Введите новое имя аккаунта (3–20 символов: буквы, цифры, _):', setRenameSent: 'Запрос на смену имени отправлен как тикет:',
@@ -197,6 +197,13 @@
     const css = document.createElement('style');
     css.textContent = `
         html.thm-busy *, html.thm-busy *::before, html.thm-busy *::after { transition: none !important; }
+        /* ikona zębatki w tym samym stylu co reszta menu (ui-extra.css) */
+        .side-nav .nav-item span[data-lang="navSettings"]::before, #mob-nav-settings > span::before, .section-title[data-lang="setTitle"]::before {
+            content: ''; display: inline-block; flex-shrink: 0; background-color: currentColor; --ico: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Ccircle cx=%2212%22 cy=%2212%22 r=%223%22/%3E%3Ccircle cx=%2212%22 cy=%2212%22 r=%226.5%22/%3E%3Cpath d=%22M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1%22/%3E%3C/svg%3E");
+            -webkit-mask: var(--ico) center / contain no-repeat; mask: var(--ico) center / contain no-repeat; }
+        .side-nav .nav-item span[data-lang="navSettings"]::before { width: 18px; height: 18px; vertical-align: -3px; margin-right: 10px; }
+        #mob-nav-settings > span::before { display: block; width: 22px; height: 22px; margin: 0 auto 4px auto; }
+        .section-title[data-lang="setTitle"]::before { width: 0.95em; height: 0.95em; vertical-align: -0.12em; margin-right: 0.45em; background-color: #00e676; }
         /* ===== TRYB JASNY: tło z poświatą, białe karty z cieniem, zielone akcenty ===== */
         html.theme-light, html.theme-light body { background-image:
             radial-gradient(1000px 620px at 8% -12%, rgba(0, 200, 100, 0.30), transparent 62%),
@@ -248,7 +255,7 @@
         const sup = $('nav-support');
         if (sup && !$('nav-settings')) sup.insertAdjacentHTML('afterend', `<a id="nav-settings" class="nav-item" onclick="switchTab('settings')" style="display: none;"><span data-lang="navSettings">${esc(tr('navSettings'))}</span></a>`);
         const mob = document.querySelector('.mobile-nav');
-        if (mob && !$('mob-nav-settings')) mob.insertAdjacentHTML('beforeend', `<div class="nav-item" id="mob-nav-settings" onclick="switchTab('settings')" style="display: none;"><span>⚙️</span> <div data-lang="navSettingsMob">${esc(tr('navSettingsMob'))}</div></div>`);
+        if (mob && !$('mob-nav-settings')) mob.insertAdjacentHTML('beforeend', `<div class="nav-item" id="mob-nav-settings" onclick="switchTab('settings')" style="display: none;"><span></span> <div data-lang="navSettingsMob">${esc(tr('navSettingsMob'))}</div></div>`);
         const tabSup = $('tab-support');
         if (tabSup && !$('tab-settings')) tabSup.insertAdjacentHTML('afterend', `
       <main id="tab-settings" style="display: none;">
