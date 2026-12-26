@@ -34,6 +34,40 @@
             aiErrLimit: 'Бүгінгі барлық хабарламаларыңызды пайдаландыңыз. Ертең қайта келіңіз!', aiErrQuota: 'ЖИ-чат қазір бос емес. Кейінірек қайталап көріңіз.',
             aiErrOff: 'ЖИ-чат қазір өшірулі.', aiErrFail: 'ЖИ жауап бермеді. Біраздан кейін қайталап көріңіз.', aiLogin: 'ЖИ-чатты пайдалану үшін кіріңіз.' }
     };
+    // szybkie pytania + zgłaszanie rozmowy adminom
+    const T2 = {
+        en: { aiQ1: 'How many R$ do I have?', aiQ2: 'How do I withdraw money?', aiQ3: 'How much is missing for my bundle?', aiQ4: 'Why were my points deducted?',
+            aiReport: '👎 Report to admins', aiReportAsk: 'Send this conversation to the admins? A private ticket will be created for you on our Discord.',
+            aiReportOk: '✅ Sent! The admins will answer you in your ticket on Discord.', aiOpenDiscord: 'Open ticket on Discord',
+            aiReportNoDiscord: 'Connect your Discord account first (Support tab), then try again.', aiReportNotMember: 'Join our Discord server first, then try again.',
+            aiReportOpen: 'You already have an open report. Go to your ticket on Discord:', aiReportLimit: 'You have reached today\'s report limit. Use the Support tab.',
+            aiReportFail: 'The report could not be sent. Please try again later.' },
+        pl: { aiQ1: 'Ile mam R$?', aiQ2: 'Jak wypłacić pieniądze?', aiQ3: 'Ile brakuje mi do pakietu?', aiQ4: 'Czemu zabrało mi punkty?',
+            aiReport: '👎 Zgłoś adminom', aiReportAsk: 'Wysłać tę rozmowę do adminów? Na naszym Discordzie powstanie dla Ciebie prywatny ticket.',
+            aiReportOk: '✅ Wysłano! Admini odpowiedzą Ci w tickecie na Discordzie.', aiOpenDiscord: 'Otwórz ticket na Discordzie',
+            aiReportNoDiscord: 'Najpierw połącz konto Discord (zakładka Support) i spróbuj ponownie.', aiReportNotMember: 'Najpierw dołącz do naszego serwera Discord i spróbuj ponownie.',
+            aiReportOpen: 'Masz już otwarte zgłoszenie. Przejdź do swojego ticketu na Discordzie:', aiReportLimit: 'Dzisiejszy limit zgłoszeń wykorzystany. Skorzystaj z zakładki Support.',
+            aiReportFail: 'Nie udało się wysłać zgłoszenia. Spróbuj ponownie później.' },
+        de: { aiQ1: 'Wie viele R$ habe ich?', aiQ2: 'Wie zahle ich Geld aus?', aiQ3: 'Wie viel fehlt mir für mein Paket?', aiQ4: 'Warum wurden mir Punkte abgezogen?',
+            aiReport: '👎 An Admins melden', aiReportAsk: 'Diesen Chat an die Admins senden? Auf unserem Discord wird ein privates Ticket für dich erstellt.',
+            aiReportOk: '✅ Gesendet! Die Admins antworten dir in deinem Ticket auf Discord.', aiOpenDiscord: 'Ticket auf Discord öffnen',
+            aiReportNoDiscord: 'Verbinde zuerst dein Discord-Konto (Tab Support) und versuche es erneut.', aiReportNotMember: 'Tritt zuerst unserem Discord-Server bei und versuche es erneut.',
+            aiReportOpen: 'Du hast bereits eine offene Meldung. Geh zu deinem Ticket auf Discord:', aiReportLimit: 'Tageslimit für Meldungen erreicht. Nutze den Tab Support.',
+            aiReportFail: 'Die Meldung konnte nicht gesendet werden. Versuch es später erneut.' },
+        ru: { aiQ1: 'Сколько у меня R$?', aiQ2: 'Как вывести деньги?', aiQ3: 'Сколько не хватает до пакета?', aiQ4: 'Почему у меня списали баллы?',
+            aiReport: '👎 Сообщить админам', aiReportAsk: 'Отправить этот чат админам? На нашем Discord будет создан приватный тикет для вас.',
+            aiReportOk: '✅ Отправлено! Админы ответят вам в тикете на Discord.', aiOpenDiscord: 'Открыть тикет в Discord',
+            aiReportNoDiscord: 'Сначала подключите Discord (вкладка Поддержка) и попробуйте снова.', aiReportNotMember: 'Сначала зайдите на наш сервер Discord и попробуйте снова.',
+            aiReportOpen: 'У вас уже есть открытое обращение. Перейдите в свой тикет в Discord:', aiReportLimit: 'Дневной лимит обращений исчерпан. Используйте вкладку Поддержка.',
+            aiReportFail: 'Не удалось отправить обращение. Попробуйте позже.' },
+        kk: { aiQ1: 'Менде қанша R$ бар?', aiQ2: 'Ақшаны қалай шығарамын?', aiQ3: 'Пакетке қанша жетпейді?', aiQ4: 'Ұпайларым неге алынды?',
+            aiReport: '👎 Әкімшілерге хабарлау', aiReportAsk: 'Бұл әңгімені әкімшілерге жіберу керек пе? Біздің Discord-та сізге жеке тикет ашылады.',
+            aiReportOk: '✅ Жіберілді! Әкімшілер Discord-тағы тикетте жауап береді.', aiOpenDiscord: 'Discord-та тикетті ашу',
+            aiReportNoDiscord: 'Алдымен Discord аккаунтыңызды қосыңыз (Қолдау бөлімі) және қайталап көріңіз.', aiReportNotMember: 'Алдымен біздің Discord серверіне қосылып, қайталап көріңіз.',
+            aiReportOpen: 'Сізде ашық хабарлама бар. Discord-тағы тикетке өтіңіз:', aiReportLimit: 'Бүгінгі хабарлама лимиті таусылды. Қолдау бөлімін пайдаланыңыз.',
+            aiReportFail: 'Хабарламаны жіберу мүмкін болмады. Кейінірек қайталап көріңіз.' }
+    };
+    Object.keys(T2).forEach(l => Object.assign(T[l], T2[l]));
     try { Object.keys(T).forEach(l => { if (typeof translations !== 'undefined' && translations[l]) Object.assign(translations[l], T[l]); }); } catch (e) {}
     // kazachski może się wczytać później (lang-kk.js) - dopisujemy przy okazji
     const ensureKk = () => { try { if (translations.kk && !translations.kk.navAi) Object.assign(translations.kk, T.kk); } catch (e) {} };
@@ -67,6 +101,17 @@
         .ai-left { color: #ffb703; font-size: 0.85rem; font-weight: bold; }
         .ai-new { background: transparent; border: 1px solid #333947; color: #a0a0b0; border-radius: 6px; padding: 6px 12px; cursor: pointer; font-size: 0.85rem; }
         .ai-warn { color: #8a90a0; font-size: 0.8rem; line-height: 1.45; margin: 0; }
+        .ai-msg b { color: #fff; }
+        .ai-msg.user b { color: #000; }
+        .ai-msg .ai-li { display: block; padding-left: 1.1em; text-indent: -0.8em; }
+        .ai-msg a { color: #00e676; font-weight: bold; }
+        .ai-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+        .ai-chip { background: rgba(0, 230, 118, 0.08); border: 1px solid rgba(0, 230, 118, 0.35); color: #00e676; border-radius: 999px; padding: 6px 12px; font-size: 0.85rem; cursor: pointer; }
+        .ai-chip:disabled { opacity: 0.5; cursor: default; }
+        .ai-foot-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+        .ai-report { background: transparent; border: 1px solid rgba(255, 107, 107, 0.5); color: #ff8a8a; border-radius: 6px; padding: 6px 12px; cursor: pointer; font-size: 0.85rem; }
+        .ai-report:disabled { opacity: 0.4; cursor: default; }
+        .ai-msg.ok { align-self: center; background: rgba(0, 230, 118, 0.1); color: #00e676; font-size: 0.85rem; }
         @media (max-width: 768px) { .ai-log { height: 55vh; } .ai-msg { max-width: 92%; } }
         .side-nav .nav-item span[data-lang="navAi"]::before, #mob-nav-ai > span::before, .section-title[data-lang="aiTitle"]::before {
             content: ''; display: inline-block; flex-shrink: 0; background-color: currentColor;
@@ -94,11 +139,12 @@
         <div class="content-box ai-box no-cur">
           <p class="ai-intro" data-lang="aiIntro">${esc(tr('aiIntro'))}</p>
           <div class="ai-log" id="aiLog"></div>
+          <div class="ai-chips" id="aiChips"></div>
           <div class="ai-form">
             <textarea id="aiInput" maxlength="500" data-lang-placeholder="aiPlaceholder" placeholder="${esc(tr('aiPlaceholder'))}"></textarea>
             <button id="aiSend" data-lang="aiSend">${esc(tr('aiSend'))}</button>
           </div>
-          <div class="ai-foot"><span class="ai-left" id="aiLeft"></span><button class="ai-new" id="aiNew" data-lang="aiNew">${esc(tr('aiNew'))}</button></div>
+          <div class="ai-foot"><span class="ai-left" id="aiLeft"></span><span class="ai-foot-btns"><button class="ai-report" id="aiReport" data-lang="aiReport">${esc(tr('aiReport'))}</button><button class="ai-new" id="aiNew" data-lang="aiNew">${esc(tr('aiNew'))}</button></span></div>
           <p class="ai-warn" data-lang="aiWarn">${esc(tr('aiWarn'))}</p>
         </div>
       </main>`);
@@ -108,6 +154,7 @@
             $('aiSend').onclick = send;
             input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } });
             $('aiNew').onclick = () => { msgs = []; save(); render(); };
+            $('aiReport').onclick = report;
         }
     }
 
@@ -115,12 +162,44 @@
         const log = $('aiLog'); if (!log) return;
         if (!me()) { log.innerHTML = `<div class="ai-msg ai">${esc(tr('aiLogin'))}</div>`; return; }
         let html = `<div class="ai-msg ai">${esc(tr('aiHello'))}</div>`;
-        html += msgs.map(m => `<div class="ai-msg ${m.role === 'ai' ? 'ai' : 'user'}">${esc(m.text)}</div>`).join('');
+        html += msgs.map(m => `<div class="ai-msg ${m.role === 'ai' ? 'ai' : 'user'}">${m.role === 'ai' ? fmt(m.text) : esc(m.text)}</div>`).join('');
         if (extra) html += extra;
         log.innerHTML = html;
         log.scrollTop = log.scrollHeight;
+        const chips = $('aiChips');
+        if (chips) chips.innerHTML = ['aiQ1', 'aiQ2', 'aiQ3', 'aiQ4'].map(k => `<button class="ai-chip" data-q="${k}"${sending ? ' disabled' : ''}>${esc(tr(k))}</button>`).join('');
+        if (chips) chips.querySelectorAll('.ai-chip').forEach(b => b.onclick = () => { const i = $('aiInput'); if (i && !sending) { i.value = tr(b.dataset.q); send(); } });
+        const rep = $('aiReport');
+        if (rep) rep.disabled = sending || !msgs.some(m => m.role === 'ai');
         const left = $('aiLeft');
         if (left) left.innerText = status && status.enabled ? tr('aiLeft').replace('{n}', Math.max(0, status.limit - status.used)).replace('{max}', status.limit) : (status && !status.enabled ? tr('aiErrOff') : '');
+    }
+
+    // bezpieczne formatowanie odpowiedzi AI: najpierw escape, potem **pogrubienie** i listy "- "
+    function fmt(text) {
+        return esc(text).split('\n').map(line => {
+            let l = line.replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>');
+            const m = /^\s*[-*•]\s+(.*)$/.exec(l);
+            return m ? `<span class="ai-li">• ${m[1]}</span>` : l;
+        }).join('\n').replace(/<\/span>\n/g, '</span>');
+    }
+
+    async function report() {
+        if (sending || !msgs.some(m => m.role === 'ai')) return;
+        if (!window.confirm(tr('aiReportAsk'))) return;
+        sending = true; render();
+        let html = '';
+        try {
+            const r = await fetch('/api/ai-chat/ticket', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: msgs.slice(-20) }) });
+            const d = await r.json().catch(() => ({}));
+            const link = u => u ? ` <a href="${esc(u)}" target="_blank" rel="noopener">${esc(tr('aiOpenDiscord'))}</a>` : '';
+            if (r.ok && d.success) html = `<div class="ai-msg ok">${esc(tr('aiReportOk'))}${link(d.channelUrl)}</div>`;
+            else {
+                const map = { NO_DISCORD: 'aiReportNoDiscord', NOT_MEMBER: 'aiReportNotMember', OPEN: 'aiReportOpen', TLIMIT: 'aiReportLimit' };
+                html = `<div class="ai-msg err">${esc(tr(map[d.code] || 'aiReportFail'))}${d.code === 'OPEN' ? link(d.channelUrl) : ''}</div>`;
+            }
+        } catch (e) { html = `<div class="ai-msg err">${esc(tr('aiReportFail'))}</div>`; }
+        sending = false; render(html);
     }
 
     async function loadStatus() {

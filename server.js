@@ -208,7 +208,7 @@ setInterval(() => { const now = Date.now(); for (const [k, v] of sessionCache) i
 const accountBlock = require('./account-block');
 const { chatRoleFor } = require('./chat-roles');
 const PROTECTED_GET_RE = /^\/api\/(points|user-stats|goals|earning-history|inbox|promo-history|referral-stats|referral-list|bundles|support-status|notifications|block-status|merch-orders|account-country|account-settings|avatar-status|name-status|ai-chat-status)\/([^/?]+)/;
-const PROTECTED_POST = new Set(['/api/ai-chat', '/api/withdraw', '/api/goals/add', '/api/goals/cancel', '/api/goals/clear', '/api/claim-level', '/api/spin-wheel',
+const PROTECTED_POST = new Set(['/api/ai-chat', '/api/ai-chat/ticket', '/api/withdraw', '/api/goals/add', '/api/goals/cancel', '/api/goals/clear', '/api/claim-level', '/api/spin-wheel',
     '/api/redeem-promo', '/api/redeem-code', '/api/support-ticket', '/api/bundles/create', '/api/bundles/deposit', '/api/bundles/withdraw',
     '/api/discord/link-start', '/api/notifications/seen', '/api/merch/quote', '/api/merch/order', '/api/account-country', '/api/account-settings/theme', '/api/avatar/upload', '/api/avatar/notice-seen', '/api/name-change/request', '/api/name-change/notice-seen']);
 
@@ -1444,7 +1444,7 @@ const avatars = require('./avatars'); // zdjęcia profilowe + weryfikacja na Dis
 avatars.registerAvatarRoutes(app, { User, findUserCI });
 const rename = require('./rename'); // zmiana nazwy konta + akceptacja na Discordzie
 rename.registerRenameRoutes(app, { User, Earning, Payout, Bundle, Ticket, Session, PromoCode, findUserCI });
-require('./ai-chat').registerAiChatRoutes(app, { findUserCI }); // czat AI (Gemini)
+const aiChat = require('./ai-chat'); aiChat.registerAiChatRoutes(app, { findUserCI, User, Earning, Payout, Bundle, getPolandMidnight, LEVEL_THRESHOLDS }); // czat AI (Gemini)
 require('./fx').registerFxRoutes(app); // kursy walut (NBP) do wyświetlania kwot w PLN / EUR / NOK
 
 // --- BLOKADA KONTA: ekran blokady /api/block-status/... jest w pliku account-block.js ---
@@ -1465,7 +1465,7 @@ if (discordClient) {
         discordBot.init(discordClient, dbModels); 
         merch.initDiscord(discordClient, dbModels); // przyciski zamówień merchu i !merchinfo (merch.js)
         avatars.initDiscord(discordClient); // przyciski Akceptuj / Odrzuć profilowe (avatars.js)
-        rename.initDiscord(discordClient); // przyciski Akceptuj / Odrzuć zmianę nazwy (rename.js)
+        rename.initDiscord(discordClient); aiChat.initDiscord(discordClient); // przyciski Akceptuj / Odrzuć zmianę nazwy (rename.js)
         errorAlerts.attachDiscord(discordClient);
         require('./daily-report').startDailyReport(discordClient, dbModels); // raport dzienny o północy (daily-report.js)
         require('./reminders').startReminders(discordClient); // przypomnienia na prywatne wiadomości (reminders.js)

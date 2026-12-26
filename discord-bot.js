@@ -789,7 +789,8 @@ function plDateTime(date) {
 
 function ticketResolveRow(ticketId) {
     return new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId(`ticket_resolve_${ticketId}`).setLabel('✅ Resolved').setStyle(ButtonStyle.Success)
+        new ButtonBuilder().setCustomId(`ticket_resolve_${ticketId}`).setLabel('✅ Resolved').setStyle(ButtonStyle.Success),
+        require('./ai-chat').translateButton() // 🌐 tłumaczenie całego ticketu na polski (ai-chat.js)
     );
 }
 
