@@ -379,6 +379,7 @@
                 <option value="pl">🇵🇱 Polski</option>
                 <option value="de">🇩🇪 Deutsch</option>
                 <option value="ru">🇷🇺 Русский</option>
+                <option value="kk">🇰🇿 Қазақша</option>
             </select>
         </div>
         <div class="user-info">
@@ -1536,6 +1537,7 @@ function logoutUser() {
         if(lang === 'pl') msg = "Dzięki za wsparcie!";
         if(lang === 'de') msg = "Danke für deine Unterstützung!";
         if(lang === 'ru') msg = "Спасибо за поддержку!";
+        if(lang === 'kk') msg = "Қолдауыңызға рахмет!";
         alert(msg);
     }
 
@@ -1569,7 +1571,7 @@ function logoutUser() {
     });
 
     function switchTab(tabId) {
-        const tabs = ['home', 'earn', 'goals', 'wheel', 'levels', 'bundles', 'leaderboard', 'referrals', 'promocodes', 'support', 'settings', 'calc', 'admin'];
+        const tabs = ['home', 'earn', 'goals', 'wheel', 'levels', 'bundles', 'leaderboard', 'referrals', 'promocodes', 'support', 'settings', 'calc', 'ai', 'admin'];
         tabs.forEach(id => { const el = document.getElementById('tab-' + id); if (el) el.style.display = 'none'; });
         const targetEl = document.getElementById('tab-' + tabId);
         if (targetEl) targetEl.style.display = 'block';
@@ -2405,5 +2407,7 @@ else if (item.source === 'Admin') {
 <script src="/currency.js"></script>
 <script src="/rename.js"></script>
 <script src="/calculator.js"></script>
+<script src="/ai-chat.js"></script>
+<script src="/lang-kk.js"></script>
 </body>
 </html>

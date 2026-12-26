@@ -148,8 +148,9 @@
         }
 
         function changeLang(lang) {
-            if (!LANG_SET.includes(lang)) lang = 'en';
-            try { localStorage.setItem('rbx_lang', lang); } catch (e) {}
+            const wanted = lang; // np. 'kk' (kazachski jest tylko na stronie głównej - tu pokazujemy rosyjski)
+            if (!LANG_SET.includes(lang)) lang = wanted === 'kk' ? 'ru' : 'en';
+            if (wanted === lang) { try { localStorage.setItem('rbx_lang', lang); } catch (e) {} } // nie nadpisujemy języka wybranego na stronie głównej
             document.documentElement.lang = lang;
             const sel = document.getElementById('langSelect'); if (sel) sel.value = lang;
             document.querySelectorAll('[data-lang]').forEach(el => {

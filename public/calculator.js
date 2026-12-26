@@ -3,25 +3,25 @@
 // R$ liczone po stałym przeliczniku wypłat (1 R$ = 0,025 USD), waluty po średnim kursie NBP (/api/fx).
 (function () {
     const RS_USD = 0.025;
-    const UNITS = ['RS', 'USD', 'PLN', 'EUR', 'NOK'];
-    const NAME = { RS: 'R$', USD: 'USD', PLN: 'PLN', EUR: 'EUR', NOK: 'NOK' };
-    const FLAG = { RS: '💎', USD: '🇺🇸', PLN: '🇵🇱', EUR: '🇪🇺', NOK: '🇳🇴' };
-    const LOCALES = { en: 'en-GB', pl: 'pl-PL', de: 'de-DE', ru: 'ru-RU' };
+    const UNITS = ['RS', 'USD', 'PLN', 'EUR', 'NOK', 'KZT'];
+    const NAME = { RS: 'R$', USD: 'USD', PLN: 'PLN', EUR: 'EUR', NOK: 'NOK', KZT: 'KZT' };
+    const FLAG = { RS: '💎', USD: '🇺🇸', PLN: '🇵🇱', EUR: '🇪🇺', NOK: '🇳🇴', KZT: '🇰🇿' };
+    const LOCALES = { en: 'en-GB', pl: 'pl-PL', de: 'de-DE', ru: 'ru-RU', kk: 'kk-KZ' };
     const T = {
         en: { navCalc: 'Currency calculator', navCalcMob: 'Calculator', calcTitle: 'Currency calculator', calcAmount: 'Amount', calcFrom: 'Currency',
-            calcIntro: 'Check how much your R$ points are worth, or convert between USD, PLN, EUR and NOK.',
+            calcIntro: 'Check how much your R$ points are worth, or convert between USD, PLN, EUR, NOK and KZT.',
             calcRate: 'Rates: National Bank of Poland (NBP), table from {d}. R$: 1 R$ = $0.025 (payout rate, without promotions).',
             calcNoRates: 'Exchange rates are unavailable right now. Only R$ ⇄ USD is shown.', calcNote: 'Average exchange rates for information only. Your bank or Revolut may use a slightly different rate.' },
         pl: { navCalc: 'Kalkulator walut', navCalcMob: 'Kalkulator', calcTitle: 'Kalkulator walut', calcAmount: 'Kwota', calcFrom: 'Waluta',
-            calcIntro: 'Sprawdź, ile są warte Twoje punkty R$, albo przelicz między USD, PLN, EUR i NOK.',
+            calcIntro: 'Sprawdź, ile są warte Twoje punkty R$, albo przelicz między USD, PLN, EUR, NOK i KZT.',
             calcRate: 'Kursy: Narodowy Bank Polski (NBP), tabela z {d}. R$: 1 R$ = 0,025 USD (przelicznik wypłat, bez promocji).',
             calcNoRates: 'Kursy walut są chwilowo niedostępne. Pokazujemy tylko R$ ⇄ USD.', calcNote: 'Średnie kursy, tylko do orientacji. Twój bank lub Revolut mogą przeliczyć minimalnie inaczej.' },
         de: { navCalc: 'Währungsrechner', navCalcMob: 'Rechner', calcTitle: 'Währungsrechner', calcAmount: 'Betrag', calcFrom: 'Währung',
-            calcIntro: 'Prüfe, wie viel deine R$-Punkte wert sind, oder rechne zwischen USD, PLN, EUR und NOK um.',
+            calcIntro: 'Prüfe, wie viel deine R$-Punkte wert sind, oder rechne zwischen USD, PLN, EUR, NOK und KZT um.',
             calcRate: 'Kurse: Polnische Nationalbank (NBP), Tabelle vom {d}. R$: 1 R$ = 0,025 USD (Auszahlungskurs, ohne Aktionen).',
             calcNoRates: 'Wechselkurse sind gerade nicht verfügbar. Es wird nur R$ ⇄ USD angezeigt.', calcNote: 'Durchschnittskurse nur zur Orientierung. Deine Bank oder Revolut kann leicht anders umrechnen.' },
         ru: { navCalc: 'Калькулятор валют', navCalcMob: 'Калькулятор', calcTitle: 'Калькулятор валют', calcAmount: 'Сумма', calcFrom: 'Валюта',
-            calcIntro: 'Узнайте, сколько стоят ваши баллы R$, или пересчитайте между USD, PLN, EUR и NOK.',
+            calcIntro: 'Узнайте, сколько стоят ваши баллы R$, или пересчитайте между USD, PLN, EUR, NOK и KZT.',
             calcRate: 'Курсы: Национальный банк Польши (NBP), таблица от {d}. R$: 1 R$ = 0,025 USD (курс выплат, без акций).',
             calcNoRates: 'Курсы валют сейчас недоступны. Показан только пересчёт R$ ⇄ USD.', calcNote: 'Средние курсы только для ориентира. Ваш банк или Revolut могут пересчитать немного иначе.' }
     };
@@ -105,7 +105,7 @@
         const amount = Math.max(0, parseFloat(String($('calcAmount').value).replace(',', '.')) || 0);
         const from = $('calcFrom').value;
         const fromUsd = usdPer(from);
-        const units = fx ? UNITS : ['RS', 'USD'];
+        const units = fx ? UNITS.filter(u => usdPer(u) != null) : ['RS', 'USD'];
         if (fromUsd == null) { grid.innerHTML = ''; $('calcFoot').innerText = tr('calcNoRates'); return; }
         const usd = amount * fromUsd;
         grid.innerHTML = units.map(u => {

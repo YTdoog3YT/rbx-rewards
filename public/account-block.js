@@ -8,7 +8,7 @@
         ru: { title: 'Ваш аккаунт заблокирован', forever: 'Блокировка навсегда', until: 'Блокировка до {d}', left: 'Осталось: {t}', balance: 'Ваш баланс', info: 'Если вы считаете, что это ошибка, создайте тикет. Мы ответим в нашем Discord.', ph: 'Опишите ситуацию...', create: 'Создать тикет', link: 'Подключить Discord', linkInfo: 'Чтобы создать тикет, сначала подключите Discord (нужно быть на нашем сервере).', open: 'У вас открыт тикет:', openLink: 'Открыть в Discord', wait: 'Дождитесь ответа администрации в Discord.', logout: 'Выйти', sent: 'Тикет создан! Загляните в Discord.', short: 'Опишите подробнее (мин. 10 символов).', err: 'Что-то пошло не так. Попробуйте ещё раз.' }
     };
     const UNITS = { en: ['d', 'h', 'min', 's'], pl: ['d', 'godz.', 'min', 's'], de: ['T', 'Std.', 'Min.', 's'], ru: ['д', 'ч', 'мин', 'с'] };
-    const LOCALES = { en: 'en-GB', pl: 'pl-PL', de: 'de-DE', ru: 'ru-RU' };
+    const LOCALES = { en: 'en-GB', pl: 'pl-PL', de: 'de-DE', ru: 'ru-RU', kk: 'kk-KZ' };
     const lang = () => { let l = 'en'; try { l = localStorage.getItem('rbx_lang') || 'en'; } catch (e) {} return TXT[l] ? l : 'en'; };
     const t = k => TXT[lang()][k] || TXT.en[k];
     const username = () => { try { return localStorage.getItem('rbx_username') || ''; } catch (e) { return ''; } };

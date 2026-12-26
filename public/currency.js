@@ -5,10 +5,10 @@
 // W pakietach (prawdziwe ceny w dolarach, np. własna kwota Robux) zostaje dolar, a obok przeliczenie: $25 (≈ 92,50 zł).
 // To tylko wyświetlanie: wypłaty, punkty R$ i Discord zostają w USD.
 (function () {
-    const CUR = ['USD', 'PLN', 'EUR', 'NOK'];
-    const LABEL = { USD: '$ USD', PLN: 'zł PLN', EUR: '€ EUR', NOK: 'kr NOK' };
+    const CUR = ['USD', 'PLN', 'EUR', 'NOK', 'KZT'];
+    const LABEL = { USD: '$ USD', PLN: 'zł PLN', EUR: '€ EUR', NOK: 'kr NOK', KZT: '₸ KZT' };
     const EURO = new Set('AT BE HR CY EE FI FR DE GR IE IT LV LT LU MT NL PT SK SI ES AD MC SM VA ME XK'.split(' '));
-    const LOCALES = { en: 'en-GB', pl: 'pl-PL', de: 'de-DE', ru: 'ru-RU' };
+    const LOCALES = { en: 'en-GB', pl: 'pl-PL', de: 'de-DE', ru: 'ru-RU', kk: 'kk-KZ' };
     const SKIP = 'script, style, textarea, input, select, option, noscript, .chat-msg, .no-cur, #curSelect, [contenteditable="true"]';
     const KEEP_USD = '#tab-bundles, #bundleModal';       // tu zostaje dolar + przeliczenie w nawiasie
 
@@ -20,6 +20,7 @@
         const c = String(ls.get('rbx_country') || '').toUpperCase();
         if (c === 'PL') return 'PLN';
         if (c === 'NO') return 'NOK';
+        if (c === 'KZ') return 'KZT';
         if (EURO.has(c)) return 'EUR';
         return 'USD';
     }
@@ -31,14 +32,16 @@
     // kwota (w USD) -> tekst w wybranej walucie
     function fmt(usd, cur) {
         cur = cur || current;
-        const val = cur === 'USD' || !rates ? usd : usd * rates[cur];
-        const realCur = rates ? cur : 'USD';
+        const has = rates && rates[cur];
+        const val = cur === 'USD' || !has ? usd : usd * rates[cur];
+        const realCur = has ? cur : 'USD';
         const lang = ls.get('rbx_lang') || 'en';
         const small = Math.abs(val) > 0 && Math.abs(val) < 0.1;
         const num = new Intl.NumberFormat(LOCALES[lang] || 'en-GB', { minimumFractionDigits: small ? 3 : 2, maximumFractionDigits: small ? 3 : 2 }).format(val);
         if (realCur === 'USD') return '$' + num;
         if (realCur === 'EUR') return lang === 'en' ? '€' + num : num + ' €';
         if (realCur === 'PLN') return num + ' zł';
+        if (realCur === 'KZT') return num + ' ₸';
         return num + ' kr';
     }
     window.rbxMoney = usd => fmt(Number(usd) || 0);

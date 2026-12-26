@@ -18,10 +18,16 @@
         ru: { title: 'Уведомления', empty: 'Уведомлений пока нет', bell: 'Уведомления',
             ticket_reply: 'Новое сообщение в тикете #{n}', announcement: 'Опубликовано новое объявление',
             payout_done: 'Выплата выполнена: {r} R$ = {usd} USD', payout_rejected: 'Выплата отклонена: {r} R$ = {usd} USD (R$ возвращены на баланс)',
-            bundle_done: 'Пакет выдан: {t}', bundle_rejected: 'Пакет отклонён: {t} (R$ возвращены на баланс)', avatar_approved: 'Ваше фото профиля принято', avatar_rejected: 'Ваше фото профиля отклонено', name_approved: 'Имя вашего аккаунта изменено на {name}', name_rejected: 'Запрос на смену имени на {name} отклонён' }
+            bundle_done: 'Пакет выдан: {t}', bundle_rejected: 'Пакет отклонён: {t} (R$ возвращены на баланс)', avatar_approved: 'Ваше фото профиля принято', avatar_rejected: 'Ваше фото профиля отклонено', name_approved: 'Имя вашего аккаунта изменено на {name}', name_rejected: 'Запрос на смену имени на {name} отклонён' },
+        kk: { title: 'Хабарландырулар', empty: 'Әзірге хабарландырулар жоқ', bell: 'Хабарландырулар',
+            ticket_reply: '#{n} тикетінде жаңа хабарлама бар', announcement: 'Жаңа хабарландыру жарияланды',
+            payout_done: 'Төлем орындалды: {r} R$ = {usd} USD', payout_rejected: 'Төлем қабылданбады: {r} R$ = {usd} USD (R$ балансқа қайтарылды)',
+            bundle_done: 'Пакет жеткізілді: {t}', bundle_rejected: 'Пакет қабылданбады: {t} (R$ балансқа қайтарылды)',
+            avatar_approved: 'Профиль суретіңіз қабылданды', avatar_rejected: 'Профиль суретіңіз қабылданбады',
+            name_approved: 'Аккаунтыңыздың аты {name} болып өзгертілді', name_rejected: 'Атыңызды {name} деп өзгерту туралы өтініш қабылданбады' }
     };
     const ICON = { ticket_reply: '💬', announcement: '📢', payout_done: '💸', payout_rejected: '❌', bundle_done: '📦', bundle_rejected: '❌', avatar_approved: '🖼️', avatar_rejected: '🚫', name_approved: '🔤', name_rejected: '🚫' };
-    const LOCALES = { en: 'en-GB', pl: 'pl-PL', de: 'de-DE', ru: 'ru-RU' };
+    const LOCALES = { en: 'en-GB', pl: 'pl-PL', de: 'de-DE', ru: 'ru-RU', kk: 'kk-KZ' };
     const CAT = { robux: 'Robux', wt: 'War Thunder', ss: 'Star Stable' };
     const POLL_MS = 60 * 1000;
 
