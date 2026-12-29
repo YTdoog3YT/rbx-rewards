@@ -2,6 +2,7 @@ const { ActionRowBuilder, ButtonBuilder, ButtonStyle, ModalBuilder, TextInputBui
 
 const { hashPin, generatePin, isValidPin } = require('./pin-utils');
 const { notify, notifyAll, hasUnreadTicketNotice } = require('./notifications');
+const { loadRates } = require('./fx');
 const KANAL_OGLOSZENIA_ID = "1566148109535416420"; // nowa wiadomość tutaj = powiadomienie "nowe ogłoszenie" na stronie
 
 // Twoje kanały
@@ -649,6 +650,20 @@ module.exports = {
     // Funkcja wywoływana z server.js gdy wpadnie nowe zlecenie
     sendPayoutAlert: async (payoutData) => {
         const isBlik = String(payoutData.payoutMethod || '').toUpperCase() === 'BLIK';
+        // Kwota w złotych pod dolarami (tylko Revolut) - kurs średni NBP, zaokrąglenie na korzyść admina:
+        // końcówka groszy 1-3 idzie w dół do pełnych 10 gr (2,31 -> 2,30; 2,33 -> 2,30), od 4 w górę zostaje normalna kwota
+        let plnLine = null;
+        if (!isBlik) {
+            try {
+                const fx = await loadRates();
+                if (fx && fx.rates && fx.rates.PLN > 0) {
+                    let grosze = Math.round(Number(payoutData.usdAmount) * fx.rates.PLN * 100);
+                    const last = grosze % 10;
+                    if (last >= 1 && last <= 3) grosze -= last;
+                    plnLine = `🇵🇱 **W złotych (kurs NBP${fx.date ? ' z ' + fx.date : ''}):** **${(grosze / 100).toFixed(2).replace('.', ',')} zł**`;
+                }
+            } catch (e) { console.error('[zlecenia] kurs NBP:', e.message); }
+        }
         const payoutDescription = (p) => {
             const addr = p.payoutAddress || p.paypalEmail;
             const promoLine = p.promoBonusPct ? `\n🎄 **W tym ${p.promoName || 'promocja'}: +${p.promoBonusPct}%**` : '';
@@ -661,6 +676,7 @@ module.exports = {
                 '',
                 `💰 **Zlecone Robuxy:** ${p.pointsWithdrawn} R$`,
                 isBlik ? `💵 **Do przelewu:** **${Number(p.plnAmount || 0).toFixed(2)} zł** ($${p.usdAmount.toFixed(2)} po kursie NBP)` : `💵 **Do przelewu (USD):** **$${p.usdAmount.toFixed(2)}**`,
+                ...(plnLine ? [plnLine] : []),
             ].join('\n') + promoLine + `\n\n*Po ręcznym wysłaniu kasy ${isBlik ? 'BLIK-iem na ten numer' : 'przez Revolut (na ten Revtag)'}, kliknij zatwierdź.*`;
         };
         const zleceniaChannel = client.channels.cache.get(KANAL_ZLECENIA_ID);
